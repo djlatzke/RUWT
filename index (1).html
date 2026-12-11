@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RUWT">
+<meta name="theme-color" content="#ffd700">
+<title>RUWT — Dan's live board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23ffd700'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='Georgia' font-weight='bold'>R</text></svg>">
+<style>
+:root{
+  --gold:#ffd700; --ink:#111; --rule:#000; --muted:#666; --line:#e4e4e4; --soft:#f6f6f6;
+  --r80:#e53935; --r70:#f57c00; --r60:#f5c518; --r50:#388e3c; --r0:#1976d2;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#111;font-size:15px;line-height:1.35;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  font-feature-settings:'tnum' 1;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid #1976d2;outline-offset:2px}
+
+/* Banner */
+.banner{background:var(--gold);padding:10px 16px calc(10px) ;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:20;border-bottom:2px solid #000}
+.banner-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:24px;font-weight:700;letter-spacing:-.5px;margin:0;display:flex;align-items:center;gap:9px}
+.mark{width:30px;height:30px;flex:none}
+.brand small{font-size:14px;font-weight:normal;margin-left:8px}
+.pulse{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
+.pulse .dot{width:9px;height:9px;border-radius:50%;background:#555}
+.pulse.ok .dot{background:#2e7d32}
+.pulse.err .dot{background:#c62828}
+.iconbtn{border:1.5px solid #000;background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px}
+.iconbtn:active{transform:translateY(1px)}
+
+main{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
+
+/* Filter chips */
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 6px}
+.filterbar select{appearance:none;border:1.5px solid #000;border-radius:999px;background:#fff;
+  padding:6px 30px 6px 13px;font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;background-size:10px}
+.filterbar select:not([data-default="1"]){background-color:#111;color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")}
+.iconbtn.ico{padding:5px 7px;line-height:0}
+.iconbtn.ico svg{width:19px;height:19px;display:block}
+.frow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.frow::-webkit-scrollbar{display:none}
+.flabel{font-size:12px;color:var(--muted);min-width:48px;flex:none}
+.chip{flex:none;border:1.5px solid #000;background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:#000;color:#fff}
+.chip .n{opacity:.6;margin-left:4px;font-size:11px}
+
+/* Live tags — why a game is worth turning to right now */
+.tags{grid-area:tags;display:flex;flex-wrap:wrap;gap:3px 4px;align-content:center;min-width:0;overflow:hidden;max-height:58px}
+.tags:empty{display:none}
+.tg{display:inline-block;font:700 10px/1.5 'Inter',sans-serif;letter-spacing:.35px;text-transform:uppercase;border-radius:4px;padding:1px 6px;white-space:nowrap;border:1px solid transparent}
+.tg.hot{background:#e53935;color:#fff}
+.tg.drama{background:#fff3e0;color:#b44d00;border-color:#f5b971}
+.tg.perf{background:#ede7f6;color:#4a2a8a;border-color:#c5b3ea}
+.tg.buzz{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
+.tg.info{background:#fff;color:#444;border-color:#bbb}
+.tg.tune{background:#111;color:#ffd700;animation:tunepulse 2s ease-in-out infinite}
+@keyframes tunepulse{50%{box-shadow:0 0 0 3px rgba(255,215,0,.55)}}
+.game.tune{background:#fffbea}
+.game.tune:hover{background:#fff6d6}
+.ghead .tags{flex:none;max-width:280px}
+
+/* Section heads */
+.shead{text-transform:uppercase;font-size:13px;font-weight:700;letter-spacing:1.2px;border-bottom:2px solid var(--rule);padding:14px 0 4px;margin:6px 0 0;display:flex;align-items:center;gap:8px}
+.shead .count{font-weight:normal;color:var(--muted);letter-spacing:0}
+.livedot{width:10px;height:10px;border-radius:50%;background:#e53935;display:inline-block;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* Game rows — desktop grid */
+.hdr{display:contents}
+.game{display:grid;align-items:center;column-gap:12px;
+  grid-template-columns:6px 44px 40px 96px minmax(215px,320px) 212px 1fr 100px;
+  grid-template-areas:"strip sport rate time teams odds tags chan";
+  border-bottom:1px solid var(--line);padding:0;height:64px}
+.teams{grid-area:teams;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.tline{display:grid;grid-template-columns:28px minmax(0,1fr) 32px;align-items:center;gap:7px;min-width:0;height:26px}
+.tline .sc{font-weight:700;font-size:16px;text-align:right}
+.tline.lose .nm,.tline.lose .sc{color:#888}
+.box{grid-area:odds;display:grid;grid-template-columns:repeat(3,1fr);gap:1px 6px;font-size:12.5px;text-align:center;line-height:1.3;
+  border:1px solid var(--line);border-radius:8px;background:#fbfbfc;padding:3px 9px;margin-left:4px;align-self:center}
+.box .h{font-size:9px;color:var(--muted);letter-spacing:.7px}
+.box b{font-weight:600}
+.box.periods b:not(.tot){color:#777;font-weight:500}
+.box .tot{font-weight:700;font-size:13.5px}
+.box .rule{border-left:1px solid #dcdcdc;margin:0 auto;width:1px;height:100%}
+.box b.p{color:#666;font-weight:400}
+.box b.t{font-weight:700;font-size:13.5px}
+.box .rule{border-left:1px solid var(--line);margin:1px 5px;display:block;height:100%}
+.game:hover{background:#fafafa}
+.strip{grid-area:strip;align-self:stretch;border-radius:3px}
+.sbadge{grid-area:sport;display:flex;align-items:center;justify-content:center;height:30px}
+.llogo{max-width:34px;max-height:28px;object-fit:contain}
+.sbadge .txt{font-size:10px;font-weight:700;color:#fff;text-align:center;border-radius:4px;padding:3px 6px;letter-spacing:.5px;width:100%}
+.sbadge.dark{color:#111}
+.rbox{grid-area:rate;width:38px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px;cursor:help}
+.rbox.r80{background:var(--r80)}.rbox.r70{background:var(--r70)}.rbox.r60{background:var(--r60);color:#111}.rbox.r50{background:var(--r50)}.rbox.r0{background:var(--r0)}
+.time{grid-area:time;font-size:13px}
+.time .st{display:block;font-weight:bold}
+.time .st.live{color:#c62828}
+.time .rnd{display:block;font-size:11px;font-weight:600;color:#7a1f1f;letter-spacing:.2px}
+.team{display:flex;align-items:center;gap:7px;min-width:0}
+.team .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tline .rk{font-size:11px;font-weight:600;color:var(--muted);margin-right:4px;vertical-align:1px}
+.tline .rec{font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:.2px}
+.tline .nm{font-weight:500}
+.team.win .nm{font-weight:bold}
+.logo{width:28px;height:28px;object-fit:contain;flex:none}
+.tchip{flex:none;min-width:34px;height:24px;border-radius:5px;color:#fff;font:700 11px/20px 'Inter',sans-serif;text-align:center;padding:0 4px;border-bottom:3px solid transparent}
+.flag{width:22px;height:15px;object-fit:cover;border:1px solid #ccc;flex:none}
+.tline.bump .sc{animation:bump 1.6s ease-out;border-radius:4px}
+@keyframes bump{0%{background:#ffe66b}100%{background:transparent}}
+.chan{grid-area:chan;text-align:center;line-height:1.15}
+.pill{display:inline-block;border-radius:4px;padding:2px 7px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+
+.chan{display:flex;align-items:center;justify-content:center;gap:8px}
+.chan-fix{cursor:pointer;border-radius:8px;padding:3px 5px;margin:-3px -5px}
+.chan-fix:hover{background:#f0f2f6;outline:1px dashed #b9c0cc}
+.mk{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;cursor:help}
+.chan img.netlogo{height:28px;max-width:46px;width:auto;object-fit:contain;border-radius:4px}
+.mk.out img{filter:grayscale(1);opacity:.4}
+.mk.guess::after{content:'?';position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;
+  background:#fff;border:1px solid #b9c0cc;color:#777;font-size:9px;font-weight:700;line-height:12px;text-align:center}
+.chan .pill{font-size:10px;padding:2px 5px}
+
+.chan.bad .pill{background:#fff!important;color:#c62828;border:1.5px dashed #c62828;font-weight:700;padding:3px 9px}
+.odds{grid-area:odds;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;align-content:center}
+.ocell{border:1px solid #d7dce5;border-radius:6px;padding:2px 3px;text-align:center;line-height:1.1;min-height:26px;
+  display:flex;flex-direction:column;justify-content:center}
+.ocell .ln{font-size:11px;color:#333}
+.ocell .pr{font-size:11.5px;font-weight:700;color:#1552b0}
+.ocell .none{color:#c9c9c9}
+.odds .tag{grid-column:1 / -1;justify-self:end}
+.odds .lbl{color:var(--muted)}
+.odds .tag{font-size:9px;border:1px solid #999;border-radius:3px;padding:0 3px;margin-left:3px;color:#555}
+.golfcard{display:block;height:auto;padding:10px 0 12px}
+.ghead{display:flex;align-items:center;gap:12px}
+.gname{font-weight:600;flex:1;min-width:0}
+.gname span{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.golfcard .chan{width:116px;text-align:center}
+.board{list-style:none;margin:8px 0 0;padding:0 0 0 96px;display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:2px 24px}
+.board li{display:grid;grid-template-columns:28px 1fr 42px 58px;align-items:center;font-size:13px;height:24px;border-bottom:1px solid #f1f1f1}
+.board .p{color:var(--muted);font-size:12px}
+.board .s{text-align:right;font-weight:600}
+.board .t{text-align:right;color:var(--muted);font-size:11px}
+.board.empty2{padding:8px 0 0 96px;color:var(--muted);font-size:13px;display:block}
+@media (max-width:720px){
+  .golfcard{padding:10px 12px 12px}
+  .board,.board.empty2{padding-left:0}
+  .golfcard .chan{width:auto}
+}
+.event .evname .lead{display:block;font-weight:normal;font-size:13px;color:#333}
+.fav{margin-left:3px}
+
+.empty{padding:28px 0;color:var(--muted);text-align:center}
+.notice{border:1.5px solid #c62828;border-radius:8px;padding:12px 14px;margin:12px 0;font-size:14px;background:#fff5f5}
+.skeleton{height:52px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#fafafa,#f0f0f0,#fafafa);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+/* Settings */
+dialog{border:2px solid #000;border-radius:10px;max-width:520px;width:calc(100% - 24px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{margin:0 0 10px;font-size:20px}
+dialog label{display:block;font-size:13px;margin:12px 0 4px}
+dialog input[type=text]{width:100%;padding:8px;border:1.5px solid #000;border-radius:6px;font:inherit}
+dialog .hint{font-size:12px;color:var(--muted);margin-top:4px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px}
+.legend span{padding:2px 8px;border-radius:4px;color:#fff}
+
+/* Mobile cards */
+@media (max-width:720px){
+  body{font-size:15px}
+  .brand{font-size:22px}
+  main{padding:10px 10px 30px}
+  .game{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+    grid-template-areas:
+      "head head"
+      "teams odds"
+      "tags tags";
+    grid-template-rows:auto auto auto;
+    column-gap:8px;row-gap:6px;height:auto;border:1px solid var(--line);border-left:6px solid var(--sc,#999);border-radius:10px;padding:9px 11px;margin:8px 0}
+  .hdr{display:flex;grid-area:head;align-items:center;gap:9px;min-width:0}
+  .hdr .chan{margin-left:auto}
+  .box{font-size:12px;margin-left:8px;padding:3px 7px}
+  .hdr .time{flex:1;min-width:0}
+  .teams{grid-area:teams}
+  .odds{grid-area:odds;align-content:start}
+  .ocell{min-height:24px;padding:1px 2px}
+  .ocell .ln{font-size:10px}
+  .ocell .pr{font-size:11px}
+  .strip{display:none}
+  .tags{max-height:none}
+  /* keep the star visible on narrow screens: drop the record on favorite rows */
+  .tline .nm:has(.fav) .rec{display:none}
+  .tline:not(:has(.sc)){grid-template-columns:26px minmax(0,1fr)}
+  .game .tags:empty{display:none}
+  .ghead{flex-wrap:wrap}
+  .ghead .tags{order:5;flex-basis:100%;max-width:none}
+  .sbadge{justify-self:start;padding:2px 7px}
+  .time{display:flex;gap:8px;align-items:center;font-size:14px}
+  .time .st{display:inline}
+  .box{display:grid}
+  .tline{height:28px;gap:6px;grid-template-columns:26px minmax(0,1fr) 30px}
+  .tline .nm{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tline .sc{font-size:16px}
+  .logo,.tchip{width:24px;height:24px}
+  .chan{justify-content:flex-end;align-self:center}
+  .odds{text-align:left;white-space:normal}
+  .odds br{display:none}
+  .odds > span{margin-right:14px}
+  .sbadge{justify-content:flex-start;height:24px;width:32px;flex:none}
+  .llogo{max-height:22px}
+  .rbox{width:34px;height:28px;flex:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .livedot,.score.bump,.skeleton{animation:none}
+}
+</style>
+</head>
+<body>
+<header class="banner">
+  <div class="banner-in">
+    <h1 class="brand">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#111"/>
+        <rect x="9"  y="22" width="5.5" height="9"  rx="2" fill="#ffd700"/>
+        <rect x="17" y="16" width="5.5" height="15" rx="2" fill="#ffd700"/>
+        <rect x="25" y="9"  width="5.5" height="22" rx="2" fill="#ffd700"/>
+        <circle cx="27.75" cy="6" r="3.2" fill="#e53935"/>
+      </svg>
+      <span id="appName">RUWT</span> <small id="today"></small></h1>
+    <div class="pulse" id="pulse" role="status" aria-live="polite"><span class="dot"></span><span id="pulseText">Loading…</span></div>
+<button class="iconbtn ico" id="refreshBtn" type="button" title="Refresh" aria-label="Refresh">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="iconbtn ico" id="settingsBtn" type="button" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M19.2 13.6a7.6 7.6 0 0 0 0-3.2l2-1.5-2-3.4-2.4 1a7.6 7.6 0 0 0-2.8-1.6L13.6 2h-3.2l-.4 2.9a7.6 7.6 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3.2l-2 1.5 2 3.4 2.4-1a7.6 7.6 0 0 0 2.8 1.6l.4 2.9h3.2l.4-2.9a7.6 7.6 0 0 0 2.8-1.6l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="filterbar" id="filters"></div>
+  <div id="notice"></div>
+  <div id="sections"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+</main>
+
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="hint" style="margin-bottom:10px">Odds are the pregame numbers from ESPN's feed. Lines on a game in progress are the ones posted before first pitch or kickoff.</div>
+  <label>Feeds, last refresh</label>
+  <div class="hint" id="feedStatus">—</div>
+  <label>NFL local coverage</label>
+  <div class="hint" id="nflStatus">—</div>
+  <label>NBA coverage</label>
+  <div class="hint" id="nbaStatus">—</div>
+  <label>Channel names ESPN sent</label>
+  <div class="hint" id="chanStatus">—</div>
+  <div class="hint" style="margin-top:12px">Braves, Reds, Nationals and Orioles games are treated as blacked out on MLB.TV and flagged instead.</div>
+  <label>Live tags</label>
+  <div class="hint">Shown on games worth turning to right now: <span class="tg hot">Upset alert</span> <span class="tg hot">Comeback</span> <span class="tg hot">Down to the wire</span> <span class="tg perf">Big performance</span> <span class="tg buzz">Buzzing</span> <span class="tg drama">Close late</span> <span class="tg info">SNF</span>. A gold <span class="tg tune">Tune in</span> marks the best of them. Comebacks and upsets use ESPN's win probability; buzz counts recent Bluesky posts naming both teams.</div>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="buzzToggle"> Check Bluesky for social buzz on live games</label>
+  <label>Rating colors</label>
+  <div class="legend"><span style="background:var(--r80)">80+</span><span style="background:var(--r70)">70–79</span><span style="background:var(--r60);color:#111">60–69</span><span style="background:var(--r50)">50–59</span><span style="background:var(--r0)">&lt;50</span></div>
+  <div class="row">
+    <button class="iconbtn" id="clearFix" type="button">Reset NFL fixes</button>
+    <button class="iconbtn" id="clearArt" type="button">Reset logos</button>
+    <button class="iconbtn" id="settingsCancel" type="button">Cancel</button>
+    <button class="iconbtn" id="settingsSave" type="button" style="background:#000;color:#fff">Save</button>
+  </div>
+</dialog>
+
+<script>
+// Rename the app in one place: this fills the banner and the browser tab.
+const APP_NAME = 'RUWT';
+
+/* =====================================================================
+   CONFIG — edit here to change teams, services, or channel numbers
+   ===================================================================== */
+const TZ = 'America/New_York';
+
+// Favorites. min = rating floor, bonus = points added, mark = icon shown.
+const FAVORITES = {
+  nfl:   { GB:  {min:92, mark:'⭐'} },   // Packers: always top of the board
+  mlb:   { MIL: {min:90, mark:'⭐'} },   // Brewers: same
+
+  nhl:   { CHI: {min:84, mark:'⭐'}, CAR: {min:80, mark:'⭐'} },
+  ncaab: { WIS: {min:84, mark:'⭐'}, ILL: {min:72, bonus:10, mark:'✨'} },
+  ncaaf: { WIS: {min:84, mark:'⭐'}, ILL: {min:72, bonus:10, mark:'✨'} },
+  // Wisconsin hockey is #1 in the country — Dec 2026 — and Dan's alma mater.
+  chky:  { WIS: {min:88, mark:'⭐'} },
+  // Bucks keep a star, but the NBA is the lowest-priority league on the board.
+  nba:   { MIL: {min:70, mark:'⭐'} },
+  wvb:   { WIS: {min:88, mark:'⭐'}, ILL: {min:72, bonus:10, mark:'✨'} },
+};
+// ESPN spells a school differently by sport (college hockey uses WISC). Match on the
+// school's location name too, so a new abbreviation can't silently drop a favorite.
+const FAV_ALIAS = { WISC:'WIS', WISCO:'WIS', ILLINI:'ILL' };
+const FAV_SCHOOL = { 'Wisconsin':'WIS', 'Illinois':'ILL' };
+function favFor(L, t){
+  const f = FAVORITES[L.key] || {};
+  return f[t.abbreviation] || f[FAV_ALIAS[t.abbreviation]] || (L.college || L.key === 'wvb' ? f[FAV_SCHOOL[t.location]] : null) || null;
+}
+
+// Big Ten volleyball programs (ESPN abbreviations) — the volleyball feed has no
+// conference id, so the list stands in for one.
+const B1G_VB = ['WIS','NEB','PSU','PUR','MINN','IU','ILL','MICH','MSU','OSU','ORE','WASH','UCLA','USC','IOWA','MD','NU','RUTG'];
+
+// Tennis tiers. Anything not matched here never reaches the board — that filters out
+// challengers, ITF events and qualifying draws. tier 3 needs a seeded player to show.
+const TENNIS_TIERS = [
+  {tier:1, bonus:30, re:/australian open|roland garros|french open|wimbledon|^us open|us open tennis/i},
+  {tier:2, bonus:20, re:/indian wells|bnp paribas|miami open|monte-?carlo|mutua madrid|madrid open|internazionali|italian open|national bank open|canadian open|rogers cup|cincinnati|western & southern|shanghai|rolex paris|paris masters|nitto atp|atp finals|wta finals|laver cup|davis cup|billie jean king cup|united cup|china open|beijing|wuhan open|dubai duty free|qatar open|charleston|credit one|winston-salem/i},
+  {tier:3, bonus:8,  re:/queen's|halle|terra wortmann|barcelona open|rio open|acapulco|abierto mexicano|vienna|erste bank|basel|swiss indoors|toray|japan open|tokyo|hamburg|citi open|washington open|eastbourne|stuttgart|adelaide international|brisbane international|auckland|guadalajara open/i},
+];
+function tennisTier(name){ return TENNIS_TIERS.find(t => t.re.test(name || '')) || null; }
+
+// Which Sunday-afternoon games local FOX and CBS actually carry in Charlotte (28173).
+// Nobody publishes this as data — the506.com builds the maps by hand each week — so
+// this is a weekly list, keyed by the game's date in ET. Each entry is [away, home].
+// Anything not listed falls to Sunday Ticket. Tap a channel logo on any NFL game to
+// correct it yourself; that override is remembered and beats this list.
+const LOCAL_NFL = {
+  '2026-10-18': [['CAR','PHI'], ['CHI','ATL'], ['BUF','LV']],
+};
+
+// Wisconsin volleyball's televised matches. Everything not listed is B1G+ streaming,
+// which is the league's own rule for conference matches. Keyed by date in ET.
+// Source: uwbadgers.com broadcast schedule. Times and networks can still change.
+const WVB_TV = {
+  '2026-08-22':'FOX', '2026-09-02':'FS1', '2026-09-03':'FS1', '2026-09-17':'BTN',
+  '2026-09-27':'BTN', '2026-10-01':'BTN', '2026-10-04':'BTN', '2026-10-08':'BTN',
+  '2026-10-10':'FOX', '2026-10-18':'BTN', '2026-10-23':'BTN', '2026-10-25':'FS1',
+  '2026-11-08':'FS1',
+};
+function wvbChannel(net){
+  return ({
+    BTN: {label:'BTN', ch:610, bg:'#0088ce', dom:'bigten.org'},
+    FS1: {label:'FS1', ch:219, bg:'#003a70', dom:'foxsports.com'},
+    FS2: {label:'FS2', ch:618, bg:'#003a70', dom:'foxsports.com'},
+    FOX: {label:'FOX', ch:46, bg:'#003a70', img:FOX_TILE, noFeedArt:true},
+  })[net] || null;
+}
+
+// Networks that reach every market: never a Sunday Ticket game.
+const NFL_NATIONAL = /NBC|ESPN|ABC|Prime|Netflix|Peacock|NFLN|NFL Network/i;
+
+// Teams Dan watches but doesn't treat as his own — a nudge, not a star.
+const SECOND_TIER = { mlb: { CHC: 8 } };   // Cubs interest on top of the NL race weighting
+
+// The NL seeding picture the Brewers are fighting through. Games among these teams
+// move the standings that matter, so each side in the race adds weight.
+const NL_RACE = ['MIL','CHC','LAD','ATL','PHI','SD','ARI'];
+
+// Packers context: division rivals first, the rest of the conference a nudge behind.
+const NFC_NORTH = ['GB','CHI','MIN','DET'];
+const NFC = ['ARI','ATL','CAR','CHI','DAL','DET','GB','LAR','MIN','NO','NYG','PHI','SEA','SF','TB','WSH'];
+// Second-tier teams get a lift but can never outrank a game with a favorite in it.
+const SECOND_TIER_CAP = 86;
+
+// Charlotte-proximity ACC schools — secondary to the Big Ten, per your rules.
+const LOCAL_COLLEGE = ['DUKE','UNC','NCST'];
+
+// Events ESPN doesn't carry (LOVB volleyball, padel). Add rows here by hand;
+// they render like golf events. Leave empty and nothing shows.
+// {label:'LOVB', color:'#7b2d8b', name:'Atlanta vs Omaha', start:'2027-01-12T19:00:00-05:00',
+//  channels:['USA Network'], rating:55, venue:'Atlanta'}
+const MANUAL_EVENTS = [];
+
+// Leagues pulled from ESPN's public scoreboard feed.
+// months = [first, last] in season, 1-12, wrapping across New Year. Out-of-season
+// leagues aren't polled, which keeps the 30-second refresh light.
+const LEAGUES = [
+  {key:'nfl',   label:'NFL',    path:'football/nfl',                      color:'#013369', base:62, months:[8,2], weekly:true},
+  {key:'ncaaf', label:'CFB',    path:'football/college-football',         color:'#7a1f1f', base:44, college:true, qs:'groups=80', months:[8,1], weekly:true},
+  {key:'mlb',   label:'MLB',    path:'baseball/mlb',                      color:'#041E42', base:42, months:[2,11]},
+  {key:'wbc',   label:'WBC',    path:'baseball/world-baseball-classic',   color:'#1a4d9e', base:62, months:[2,3]},
+  {key:'nhl',   label:'NHL',    path:'hockey/nhl',                        color:'#3a3d42', base:48, months:[9,6]},
+  {key:'chky',  label:'CHKY',   path:'hockey/mens-college-hockey',        color:'#1d3557', base:42, college:true, months:[10,4]},
+  {key:'ncaab', label:'CBB',    path:'basketball/mens-college-basketball',color:'#c45a10', base:44, college:true, qs:'groups=50', months:[11,4]},
+  {key:'nba',   label:'NBA',    path:'basketball/nba',                    color:'#1d428a', base:20, watchableOnly:true, months:[10,6]},
+  {key:'wvb',   label:'VB',     path:'volleyball/womens-college-volleyball', color:'#c5050c', base:50, months:[8,12]},
+  {key:'golf',  label:'PGA',    path:'golf/pga',                          color:'#7ec87a', base:55, event:true, darkText:true},
+  {key:'eur',   label:'DPWT',   path:'golf/eur',                          color:'#0b5394', base:46, event:true},
+  {key:'lpga',  label:'LPGA',   path:'golf/lpga',                         color:'#b5179e', base:44, event:true},
+  // Slug I'm less sure of — marked optional so a 404 doesn't show as a broken feed.
+  {key:'champ', label:'CHAMPS', path:'golf/champions-tour',               color:'#6b705c', base:38, event:true, optional:true},
+  // F1: every session lives in one event; Race, Sprint and Qualifying each get a row.
+  {key:'f1',    label:'F1',     path:'racing/f1',                         color:'#e10600', base:58, event:true, racing:true, months:[2,12]},
+  {key:'atp',   label:'TENNIS', path:'tennis/atp',                        color:'#f5d800', base:42, tennis:true, darkText:true},
+  {key:'wta',   label:'TENNIS', path:'tennis/wta',                        color:'#f5d800', base:40, tennis:true, darkText:true},
+];
+const inSeason = L => {
+  if(!L.months) return true;
+  const m = Number(new Intl.DateTimeFormat('en-US',{timeZone:TZ, month:'numeric'}).format(new Date()));
+  const [a,b] = L.months;
+  return a <= b ? (m >= a && m <= b) : (m >= a || m <= b);
+};
+
+// Logos come from public favicon endpoints — real brand marks, no key, no build step.
+// Two providers so one outage doesn't blank the column; a wordmark pill is the last resort.
+const sqLogo = (bg, text, size) => 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="${bg}"/>` +
+  `<text x="32" y="${38 + (size > 15 ? 2 : 0)}" font-family="Helvetica,Arial,sans-serif" font-size="${size}" font-weight="700" fill="#fff" text-anchor="middle">${text}</text></svg>`);
+const ESPN_PLUS  = sqLogo('#c8102e', 'ESPN+', 14);
+const ESPN_TILE  = sqLogo('#c8102e', 'ESPN', 15);
+const ESPN2_TILE = sqLogo('#c8102e', 'ESPN2', 13);
+const ESPNU_TILE = sqLogo('#c8102e', 'ESPNU', 13);
+const ESPNN_TILE = sqLogo('#c8102e', 'NEWS', 14);
+const MLBTV_SQ   = sqLogo('#041E42', 'MLB.TV', 12);
+// Official Sunday Ticket mark, embedded so it never depends on an outside host.
+const SUNDAY_TKT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAA4CAMAAABpEU60AAAAwFBMVEUVUjGdpKEVNCNcbWba2tkvWUUKkUwJRiYOVDAGZBIAPA5hcJcRZU3qCynfmKF2iJB0g3ook10A/wC8wb3mZXB2HCIIPCK9xcE0Votc56nieYycFCFd/9DaOU//AP/pu8X///8JgDs6sIkAzH8z/8xItpGPqcaq///CwL4AAAACKhT9/f0DMxnS1dIJmlIAGQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAt4gkOAAAAMHRSTlP5/vj+//7+pGASBP4a///+/hEB////vf//Bv//Bf8B/wH/DQoFB/8D/wD+//3+//4HHbvuAAAFm0lEQVR42qWXh3rjOAyEwSKrWHFJskm23e71E0VZ7/92NwNQlpN4y134JbYlk78GIADCMvxwHEV++/Es+e63fdP0jaQkDT+9AVTnlHOSiq+5fgPIpwp/260kXyX/BtBD3m+32yeHl/2bFD1kILZx3D9tQ374n6DbvvuFoKdt/OtJQb90/e1/Bd12xdlURMsAMtO6258D3XJea1tf+5z2u93uw/39btzmLHVzHM5fd/Z+HaRfdUbBjmPX97vPO44x4BLXxuq6Hyo6cl5LShapBIo+3+/ud7sYEE4ihNeMzE9tLfXxG6B2aCRnX9dK2Zw2G4JgV4z3u22SDW6BRVm0miHaXgOBk+eUZhiQgTmdKCA4+OjLlw8uGBx3M0dKARqvKmqH3s+HaXI+ZdLE0yeYv3duvw2JI6ttKWHKNLq5vgrq2iZVI0YUrPZpnrmEI6ijScXwktwUOTOkpu2ugYY6BXzt8Kg4xuRgTUU7kvf48xSYfBzvZjeOEsboczNcAw2NnwGq8C/TOM3TOCbo9/sIaIyqlEJiedxjyr55ZRrCsMk6z3nnCAIk8h/P5/sIGVMiY6xSHN0ddGNzG126gtrhb+w5PIkVATu3gsZwMKCnQbQKE9w4RbyJIAK+FpIY5z05J6Ft0dMTZ5AzRTAPIH6A5gP3xKfNiaQ/LZhE7TIO7vORMeULULwEedgH9wn3FgX4tEHtrP9QTQS1X5ESFTmIazVuBVFCTNFAviIXWqh0tmfnUhVE973owZi5L371kaOoRZEP4xTMSYiiXFaB1BHUc7/sTto/Oi4IFyC1dVEEMz03NhhoWdcAIv3Q+nKdZ3uqgmbuFDwr4zkMGF+w9AxaNfVDL+0gi12ZYeLsyZM3mCOQivwdIhK+dvDfXEAkqW9RBoSGoTyUtGKcYDHjzpzOvdbd4zXX+0W1ZiJUYTGNk0+yOMgSFCk257lyj0i1dMALIh1553gfX8IN+33yzGqrB7bav5cm59PpV7uLIsjsBNpr9rNEskDxYmbuIvdZpES8lk97OO3JjdSLIG5CVBPoI2YAr1Bi4fKxgpXjwSye7G2808JSJNUoX9VmY4U9F18UEPcn0hm4Iwxmb4RYQJNVqJxZkr3wfbPYGwJXMr3h1dH23KWCjpqJEirPUhNDKKYpIF+CWGInlgkFVQX06Fk6mDlU5GZ6jXEwp2WVgWjaKZ9Jr0GOIK0KVOSSZ/CoYWVJxtkC/9fPdv8FCN0MNjAy56llUfQcVJzd+4t4fAXScj+W8NT6GKPLVnFzWQTLckZkP5f0UpGYosjdTmW7fAFdCkL2t5ovuZBe+GgPQPHRaPUzhMMFiB46VcxaJG3Niw1JOaXv7NphPpiPVmdrqp1Y22Aa2l/Kq/QIvQJSRbLE0d3lrvHc0Uw7WmFrlwL5TJGU9RqQUpXIdsi6AuJ0c2+L+q+ltllL7QqaLV8mr4r0Fj2FKrCaJhsrkJ0V/zPpmaJZcL7GPQ6ncDggGF10l7vGTFsKbbecawupWiIb1UhKzpxDlZGIOuQcDr6goOqCU05aIzFVUEg1pmbzZbbhtcqcozYJTwNNjXMjIUsr0qDnqZj/FvhllPKiPyEKKOsTmPtVXjnnbqTDOaCT5tIGveNAqRRtkOAWCglB2H+pyZTs+3NjI2t79Lu1oBAM1I2Odwd3QO2FW+QOTD+hdMMcdJPaANbvh/5a66e9KCaxYt7c3Mebm4/V5NYxJSfO4XRHV8qutRmuN6Nsr2sLDgV9AMj/g/ULB60TjpQ5q+b8rDl+AeoXVE4fzTTvAhkHQyUDKaYfvtf5awdYm7e1bbSPaSkZSyGtmxeY16B2afyXxdnO+Lzufq7b4RXniiKd1cgafxeByNjU37btT/3M0lktf9bknFac/nZoh6uYb/1es0b8CJj3JUkeADlaY391yb9/3u9M1ie/uwAAAABJRU5ErkJggg==';
+// Fox rebranded: both ESPN's artwork and fox.com's favicon now serve the FOX One
+// mark, so the broadcast network gets a wordmark of its own.
+const FOX_TILE = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20height%3D%22800%22%20width%3D%221200%22%20viewBox%3D%22-150%20-107.64225%201300%20645.8535%22%3E%3Cg%20fill%3D%22%23003998%22%3E%3Cpath%20d%3D%22M121.476%20117.658v55.967h118.293V290.65H121.476v138.642H0V0h258.212l8.27%20117.658zM613.28%2065.989c40.3%2041.136%2060.46%2090.793%2060.46%20148.96%200%2058.59-20.163%20108.45-60.46%20149.59-40.307%2041.134-88.92%2061.701-145.842%2061.701-57.34%200-106.17-20.567-146.468-61.7-40.309-41.14-60.458-91.001-60.458-149.59%200-58.17%2020.15-107.825%2060.458-148.961%2040.297-41.136%2089.127-61.705%20146.468-61.705%2056.92%200%20105.535%2020.57%20145.842%2061.705zM432.534%20300.96c0%209.566%203.526%2017.872%2010.596%2024.933%207.059%207.07%2015.582%2010.597%2025.553%2010.597%209.973%200%2018.387-3.528%2025.243-10.597%206.858-7.061%2010.285-15.367%2010.285-24.933V127.07c0-9.971-3.427-18.484-10.285-25.554-6.854-7.059-15.268-10.595-25.243-10.595-9.971%200-18.493%203.536-25.553%2010.595-7.072%207.07-10.596%2015.583-10.596%2025.554z%22%2F%3E%3Cpath%20d%3D%22M863.26%20430.569L802.208%20321.81l-59.147%20108.758H609.503l127.2-222.6L616.498%200h137.375l50.244%2092.855L854.996%200h132.92L870.257%20206.696%201000%20430.567H863.26z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E';
+
+const LOGO1 = d => `https://www.google.com/s2/favicons?sz=64&domain=${d}`;
+const LOGO2 = d => `https://icons.duckduckgo.com/ip3/${d}.ico`;
+
+// DirecTV Stream MySports channels (Charlotte). ch = guide number. dom = logo lookup.
+// Each entry: regex on ESPN broadcast name → how Dan watches it.
+const SOURCES = [
+  [/^espn ?unl|^espn\+|^espn app|nhl power play/i, {caption:'ESPN+', label:'ESPN+', bg:'#c8102e', svc:'ESPN+', img:ESPN_PLUS, stream:true}],
+  [/b1g\+|btn\+|big ?ten\+/i,  {caption:'BTN+', label:'BTN+', bg:'#0088ce', svc:'BTN+', dom:'bigtenplus.com', alt2:'bigten.org', stream:true}],
+  [/fox ?one/i,              {label:'FOX', ch:46, bg:'#003a70', img:FOX_TILE, noFeedArt:true}],
+  [/^espn2$/i,               {caption:'ESPN2', label:'ESPN2', ch:209, bg:'#c8102e', img:ESPN2_TILE}],
+  [/^espnu$/i,               {caption:'ESPNU', label:'ESPNU', ch:208, bg:'#c8102e', img:ESPNU_TILE}],
+  [/^espnews$/i,             {caption:'ESPNews', label:'ESPNEWS', ch:207, bg:'#c8102e', img:ESPNN_TILE}],
+  [/^espn$/i,                {caption:'ESPN', label:'ESPN', ch:206, bg:'#c8102e', img:ESPN_TILE}],
+  [/^abc$/i,                 {label:'ABC', ch:9, bg:'#000', also:'ESPN app', dom:'abc.com'}],
+  [/^cbs$/i,                 {label:'CBS', ch:3, bg:'#0033a0', dom:'cbs.com'}],
+  [/^nbc$/i,                 {label:'NBC', ch:36, bg:'#6c2dc7', also:'Peacock', dom:'nbc.com'}],
+  [/^fox$/i,                 {label:'FOX', ch:46, bg:'#003a70', img:FOX_TILE, noFeedArt:true}],
+  [/sec ?net|^secn/i,        {label:'SECN', ch:611, bg:'#004b8d', also:'ESPN app', dom:'espn.com'}],
+  [/^acc ?n|acc network/i,   {label:'ACCN', ch:612, bg:'#013ca6', also:'ESPN app', dom:'espn.com'}],
+  [/big ?ten|^btn/i,         {caption:'BTN', label:'BTN', ch:610, bg:'#0088ce', dom:'bigten.org'}],
+  [/cbs ?sports ?net|^cbssn/i,{label:'CBSSN', ch:221, bg:'#0033a0', dom:'cbssports.com'}],
+  [/^fs ?1$|fox sports 1/i,  {caption:'FS1', label:'FS1', ch:219, bg:'#003a70', dom:'foxsports.com'}],
+  [/^fs ?2$|fox sports 2/i,  {caption:'FS2', label:'FS2', ch:618, bg:'#003a70', dom:'foxsports.com'}],
+  [/golf/i,                  {label:'Golf', ch:218, bg:'#1b5e20', also:'Peacock', dom:'golfchannel.com'}],
+  [/tennis ?ch|^tennis$/i,   {label:'Tennis Ch', ch:217, bg:'#2e7d32', dom:'tennischannel.com'}],
+  [/nhl ?net/i,              {label:'NHLN', ch:215, bg:'#000', dom:'nhl.com'}],
+  [/mlb ?net(work)?|^mlbn$/i, {caption:'MLB Net', label:'MLB Network', ch:213, bg:'#041E42', dom:'mlb.com'}],
+  [/nfl ?net/i,              {label:'NFLN', ch:212, bg:'#013369', dom:'nfl.com'}],
+  [/nba ?tv/i,               {label:'NBA TV', ch:216, bg:'#1d428a', dom:'nba.com'}],
+  [/league ?pass|nba ?lp/i,  {label:'League Pass', bg:'#1d428a', dom:'nba.com', notMine:true}],
+  [/^nbcsn$|nbc sports network/i, {label:'Peacock', bg:'#000', svc:'Peacock', dom:'peacocktv.com'}],
+  [/^tbs$/i,                 {label:'TBS', ch:247, bg:'#222', also:'HBO Max', dom:'tbs.com'}],
+  [/^tnt|tnt sports/i,       {label:'TNT', ch:245, bg:'#222', also:'HBO Max', dom:'tntdrama.com'}],
+  [/trutv/i,                 {label:'truTV', ch:246, bg:'#222', also:'HBO Max', dom:'trutv.com'}],
+  [/^usa/i,                  {label:'USA', ch:242, bg:'#1c3f94', also:'Peacock', dom:'usanetwork.com'}],
+  [/peacock|nbcsn/i,         {label:'Peacock', bg:'#000', svc:'Peacock', dom:'peacocktv.com'}],
+  [/prime/i,                 {label:'Prime', bg:'#00a8e1', svc:'Prime Video', dom:'primevideo.com'}],
+  [/apple/i,                 {label:'Apple TV', bg:'#000', svc:'Apple TV', dom:'tv.apple.com'}],
+  [/netflix/i,               {label:'Netflix', bg:'#e50914', svc:'Netflix', dom:'netflix.com'}],
+  [/hbo|^max$/i,             {label:'HBO Max', bg:'#002be7', svc:'HBO Max', dom:'max.com'}],
+  [/disney/i,                {label:'Disney+', bg:'#113ccf', svc:'Disney+', dom:'disneyplus.com'}],
+  [/hulu/i,                  {label:'Hulu', bg:'#1ce783', svc:'Hulu', dark:true, dom:'hulu.com'}],
+  [/mlb\.?tv/i,              {caption:'MLB.TV', label:'MLB.TV', bg:'#041E42', svc:'MLB.TV', mlbtv:true, dom:'mlb.com'}],
+  [/tubi/i,                  {label:'Tubi', bg:'#7408ff', svc:'free', dom:'tubitv.com'}],
+  [/victory/i,               {label:'Victory+', bg:'#333', svc:'free', dom:'victoryplus.com'}],
+];
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const state = {
+  games: [], filters: loadJSON('ruwt.filters', {day:'today', status:'all', sport:'all', sort:'rating', show:'all'}),
+  lastOk: null, error: null, prevScores: new Map(), oddsCache: loadJSON('ruwt.odds', {}),
+  timer: null, loading: false, feeds: {}, oddsFetched: {}, peakMargin: {}, seenNames: {}, unmatched: {},
+  wp: {}, wpFetched: {}, buzz: {}, buzzFetched: {},
+  localFix: loadJSON('ruwt.localfix', {}),
+  netArt: loadJSON('ruwt.netart', {}),
+};
+function loadJSON(k, d){ try{ const v = localStorage.getItem(k); return v ? {...d, ...JSON.parse(v)} : d; }catch{ return d; } }
+function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+function getSetting(k, d=''){ try{ return localStorage.getItem(k) ?? d; }catch{ return d; } }
+function setSetting(k, v){ try{ localStorage.setItem(k, v); }catch{} }
+
+/* =====================================================================
+   DATES (always Eastern)
+   ===================================================================== */
+const fmtKey  = new Intl.DateTimeFormat('en-CA',{timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'});
+const fmtTime = new Intl.DateTimeFormat('en-US',{timeZone:TZ, hour:'numeric', minute:'2-digit'});
+const fmtDay  = new Intl.DateTimeFormat('en-US',{timeZone:TZ, weekday:'short'});
+const fmtLong = new Intl.DateTimeFormat('en-US',{timeZone:TZ, weekday:'long', month:'short', day:'numeric'});
+const dayKey = d => fmtKey.format(d);                 // 2026-09-16
+const shiftDay = (d, n) => new Date(d.getTime() + n*86400000);
+const ymd = d => dayKey(d).replace(/-/g,'');
+
+/* =====================================================================
+   FETCH
+   ===================================================================== */
+async function getJSON(url, ms=12000){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), ms);
+  try{
+    const r = await fetch(url, {signal:ctl.signal, cache:'no-store'});
+    if(!r.ok) throw new Error(r.status + ' ' + r.statusText);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+async function fetchLeague(L){
+  const base = `https://site.api.espn.com/apis/site/v2/sports/${L.path}/scoreboard`;
+  const q = L.qs ? '?' + L.qs : '';
+  const parse = data => {
+    const lg = (data.leagues || [])[0];
+    const art = (lg?.logos || []).find(x => (x.rel || []).includes('default')) || (lg?.logos || [])[0];
+    if(art?.href) L.logo = art.href;          // MLB, NFL, PGA TOUR etc. ship their own mark
+    return (data.events || []).flatMap(ev => normalizeEvent(L, ev)).filter(Boolean);
+  };
+
+  // Football, golf and tennis have no usable date parameter: their default view is
+  // the current week / current tournaments, which is what we want anyway.
+  if(L.weekly || L.event || L.tennis) return parse(await getJSON(base + q));
+
+  // Everything else: one request per day. A date RANGE is rejected by these endpoints.
+  const now = new Date();
+  const days = [-1, 0, 1].map(n => ymd(shiftDay(now, n)));
+  const res = await Promise.allSettled(days.map(d => getJSON(base + (q ? q + '&' : '?') + 'dates=' + d)));
+  const ok = res.filter(r => r.status === 'fulfilled').map(r => r.value);
+  if(!ok.length) return parse(await getJSON(base + q));   // fall back to today's default view
+  const seen = new Set();
+  return ok.flatMap(parse).filter(g => seen.has(g.id) ? false : seen.add(g.id));
+}
+
+// ESPN's per-tour golf scoreboard often omits holes played. The general golf
+// leaderboard endpoint carries it, so live events get a second lookup keyed by name.
+async function enrichGolf(games){
+  const live = games.filter(g => g.isEvent && !g.racing && g.state === 'in' && (g.board || []).length);
+  if(!live.length) return;
+  const tries = [
+    'https://site.api.espn.com/apis/site/v2/sports/golf/leaderboard',
+    'https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard',
+  ];
+  const key = n => (n || '').toLowerCase().replace(/[^a-z]/g,'');
+  for(const url of tries){
+    try{
+      const data = await getJSON(url);
+      const evs = data.events || data.leaderboard || [];
+      let hits = 0;
+      for(const g of live){
+        // Match on event id first; fall back to a loose name match.
+        const ev = evs.find(e => String(e.id) === String(g.eventId))
+                || evs.find(e => key(e.name || e.shortName).includes(key(g.name).slice(0,14)));
+        const players = (ev?.competitions?.[0] || ev)?.competitors || [];
+        if(!players.length) continue;
+        // ONLY holes played come from here. Scores and positions stay with the tour
+        // scoreboard, so the two feeds can never disagree on the leaderboard itself.
+        const byName = new Map(players.map(pl => [key(pl.athlete?.shortName || pl.athlete?.displayName), golfThru(pl)]));
+        g.board.forEach(row => { const t = byName.get(key(row.name)); if(t) row.thru = t; });
+        if(g.board.some(r => r.thru)) hits++;
+      }
+      state.feeds['golf holes'] = hits ? `${hits} event(s) from ${new URL(url).host}` : 'no holes in leaderboard feed';
+      if(hits) return;
+    }catch(err){ state.feeds['golf holes'] = `failed: ${String(err.message).slice(0,30)}`; }
+  }
+}
+
+// ESPN's core API carries full pregame prices — spread juice, moneylines, total juice —
+// that the scoreboard summary leaves out. One call per game, cached, top games only.
+const CORE_PATHS = {nfl:['football','nfl'], ncaaf:['football','college-football'], mlb:['baseball','mlb'],
+  nhl:['hockey','nhl'], ncaab:['basketball','mens-college-basketball'], nba:['basketball','nba']};
+async function enrichOdds(games){
+  const stale = id => !state.oddsFetched[id] || Date.now() - state.oddsFetched[id] > 20*60000;
+  const need = games.filter(g => g.state === 'pre' && CORE_PATHS[g.league.key] && stale(g.id)
+                 && (!g.odds || g.odds.spreadOdds?.home == null || g.odds.total == null)).slice(0, 14);
+  if(!need.length) return;
+  let filled = 0;
+  await Promise.allSettled(need.map(async g => {
+    const [sport, lg] = CORE_PATHS[g.league.key];
+    const id = g.id.split(':')[1];
+    const url = `https://sports.core.api.espn.com/v2/sports/${sport}/leagues/${lg}/events/${id}/competitions/${id}/odds`;
+    const d = await getJSON(url, 9000);
+    state.oddsFetched[g.id] = Date.now();
+    const items = d.items || [];
+    const pick = items.find(x => /espn bet|draftkings|consensus|caesars/i.test(x.provider?.name || '')) || items[0];
+    if(!pick) return;
+    const merged = parseOdds({odds:[pick]});
+    if(merged){
+      g.odds = {...(g.odds || {}), ...Object.fromEntries(Object.entries(merged).filter(([,v]) => v != null))};
+      state.oddsCache[g.id] = {...g.odds, at: Date.now()};
+      filled++;
+    }
+  }));
+  state.feeds['odds detail'] = `${filled}/${need.length} games priced`;
+}
+
+/* =====================================================================
+   LIVE SIGNALS — win probability and social buzz for games in progress
+   ===================================================================== */
+// ESPN's game summary carries a play-by-play win-probability series for football,
+// basketball and baseball. That tells a real comeback or upset apart from a lucky
+// bounce, and it survives a page reload, which the score-margin tracker doesn't.
+const WP_LEAGUES = ['nfl','ncaaf','nba','ncaab','mlb','nhl'];
+async function enrichWinProb(games){
+  const live = games.filter(g => g && g.state === 'in' && WP_LEAGUES.includes(g.league.key)
+    && !(g.league.watchableOnly && !hasFav(g) && !g.nbaCup)).slice(0, 16);
+  const due = live.filter(g => !state.wpFetched[g.id] || Date.now() - state.wpFetched[g.id] > 75000);
+  await Promise.allSettled(due.map(async g => {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${g.league.path}/summary?event=${g.id.split(':')[1]}`;
+    const d = await getJSON(url, 9000);
+    state.wpFetched[g.id] = Date.now();
+    const series = (d.winprobability || []).map(x => x.homeWinPercentage).filter(v => typeof v === 'number');
+    if(series.length < 4) return;
+    const recent = series.slice(-25);
+    state.wp[g.id] = {
+      now: series[series.length - 1], min: Math.min(...series), max: Math.max(...series),
+      swing: Math.max(...recent) - Math.min(...recent),
+    };
+  }));
+}
+
+// Social buzz from Bluesky's public search (Reddit and X block browser requests).
+// Counts posts naming both teams in the last 15 minutes. Only live games, at most
+// 10, each re-checked every 3 minutes — enough to spot a game blowing up.
+async function enrichBuzz(games){
+  if(getSetting('ruwt.buzz', 'on') === 'off') return;
+  const live = games.filter(g => g && g.state === 'in' && !g.isEvent && !g.league.tennis
+    && !(g.league.watchableOnly && !hasFav(g) && !g.nbaCup)
+    && !(g.league.college && !collegeRelevant(g)));
+  live.sort((a,b) => (hasFav(b) - hasFav(a)) || (b.league.base - a.league.base));
+  const due = live.slice(0, 10).filter(g => !state.buzzFetched[g.id] || Date.now() - state.buzzFetched[g.id] > 180000);
+  await Promise.allSettled(due.map(async g => {
+    const q = `${g.away.name} ${g.home.name}`.replace(/[^\w\s.'-]/g, ' ');
+    const d = await getJSON(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&limit=100&sort=latest`, 8000);
+    state.buzzFetched[g.id] = Date.now();
+    const cut = Date.now() - 15 * 60000;
+    const n = (d.posts || []).filter(x => Date.parse(x.indexedAt || x.record?.createdAt) >= cut).length;
+    const prev = state.buzz[g.id];
+    state.buzz[g.id] = {n, prev: prev ? prev.n : null, at: Date.now()};
+  }));
+  const ns = Object.values(state.buzz).map(b => b.n).sort((a,b) => a - b);
+  state.buzzMedian = ns.length ? ns[Math.floor(ns.length / 2)] : 0;
+  state.feeds['buzz (Bluesky)'] = `${Object.keys(state.buzz).length} live games checked`;
+}
+
+async function refresh(){
+  if(state.loading) return;
+  state.loading = true; setPulse('busy', 'Updating…');
+  const active = LEAGUES.filter(inSeason);
+  const results = await Promise.allSettled(active.map(fetchLeague));
+  const games = manualGames(); const failed = [];
+  state.feeds = {}; state.seenNames = {}; state.unmatched = {};
+  results.forEach((r,i) => {
+    const L = active[i];
+    if(r.status === 'fulfilled'){
+      games.push(...r.value);
+      state.feeds[L.label + '/' + L.key] = `${r.value.length} event${r.value.length === 1 ? '' : 's'}`;
+    } else {
+      state.feeds[L.label + '/' + L.key] = `failed: ${String(r.reason?.message || r.reason).slice(0,40)}`;
+      if(!L.optional) failed.push(L.key);
+    }
+  });
+  state.loading = false;
+  if(failed.length === active.length){
+    state.error = 'all';
+    setPulse('err', 'Feed unreachable');
+    showNotice(`Couldn't reach ESPN's score feed. If you opened this inside the Claude app, that's expected: Claude's viewer blocks outside data. Open the hosted copy (GitHub Pages) or the file in Safari/Chrome instead.`);
+    scheduleNext(); return;
+  }
+  state.error = failed.length ? failed : null;
+  showNotice('');
+  await Promise.allSettled([enrichGolf(games), enrichOdds(games), enrichWinProb(games), enrichBuzz(games)]);
+  state.mlbRace = mlbRace(games);
+  games.forEach(scoreGame);
+  state.games = games;
+  state.lastOk = Date.now();
+  saveJSON('ruwt.odds', state.oddsCache);
+  render();
+  scheduleNext();
+}
+
+function scheduleNext(){
+  clearTimeout(state.timer);
+  const anyLive = state.games.some(g => g.state === 'in');
+  const soon = state.games.some(g => g.state === 'pre' && g.start - Date.now() < 20*60000 && g.start > Date.now() - 5*60000);
+  const ms = state.error === 'all' ? 60000 : (anyLive || soon) ? 30000 : 300000;
+  if(!document.hidden) state.timer = setTimeout(refresh, ms);
+}
+
+/* =====================================================================
+   NORMALIZE ESPN → game objects
+   ===================================================================== */
+function normalizeEvent(L, ev){
+  if(L.tennis){
+    const comps = [...(ev.competitions||[]), ...((ev.groupings||[]).flatMap(g => g.competitions||[]))];
+    return comps.map(c => normalizeComp(L, ev, c));
+  }
+  if(L.racing) return normalizeF1(L, ev);
+  if(L.event) return [normalizeGolf(L, ev)];
+  return (ev.competitions||[]).map(c => normalizeComp(L, ev, c));
+}
+
+function statusOf(obj){
+  const t = obj?.status?.type || {};
+  return { state: t.state || 'pre', detail: t.shortDetail || t.detail || '', completed: !!t.completed, name: t.name || '' };
+}
+
+function broadcastNames(c, ev){
+  const out = [];
+  const push = (name, market, logo) => {
+    const hit = out.find(o => o.name === name);
+    if(hit){ if(logo && !hit.logo) hit.logo = logo; return; }
+    if(name) out.push({name, market:(market||'national').toLowerCase(), logo: logo || ''});
+  };
+  (c.broadcasts||[]).forEach(b => (b.names||[]).forEach(n => push(n, b.market)));
+  (c.geoBroadcasts||[]).forEach(g => push(g.media?.shortName, g.market?.type, g.media?.logo));
+  (ev?.broadcasts||[]).forEach(b => (b.names||[]).forEach(n => push(n, b.market)));
+  if(!out.length && typeof c.broadcast === 'string') c.broadcast.split('/').forEach(n => push(n.trim(),'national'));
+  return out;
+}
+
+function sideFrom(L, comp){
+  const t = comp.team || {};
+  const a = comp.athlete || (comp.athletes && comp.athletes[0]) || null;
+  const rank = comp.curatedRank?.current;
+  const abbr = t.abbreviation || (a?.shortName || a?.displayName || '').split(' ').pop();
+  const fav = favFor(L, t);
+  return {
+    abbr,
+    name: t.shortDisplayName || t.displayName || a?.shortName || a?.displayName || comp.displayName || 'TBD',
+    full: t.displayName || a?.displayName || '',
+    logo: t.logo || t.logos?.[0]?.href || '',
+    flag: a?.flag?.href || '',
+    color: t.color ? '#' + t.color : '#555',
+    alt: t.alternateColor ? '#' + t.alternateColor : '#999',
+    score: comp.score != null ? String(comp.score?.displayValue ?? comp.score) : '',
+    sets: (comp.linescores||[]).map(l => l.displayValue ?? l.value).join(' '),
+    line: (comp.linescores||[]).map(l => l.displayValue ?? l.value),
+    hits: comp.hits, errors: comp.errors,
+    rank: rank && rank < 26 ? rank : null,   // college AP rank or tennis seed
+    record: comp.records?.[0]?.summary || '',
+    conf: t.conferenceId || comp.team?.conferenceId || null,
+    winner: !!comp.winner,
+    fav,
+  };
+}
+
+function normalizeComp(L, ev, c){
+  const comps = c.competitors || [];
+  if(comps.length < 2) return null;
+  const home = comps.find(x => x.homeAway === 'home') || comps[0];
+  const away = comps.find(x => x.homeAway === 'away') || comps[1];
+  const st = statusOf(c.status ? c : ev);
+  const g = {
+    id: `${L.key}:${c.id || ev.id}`,
+    league: L, start: new Date(c.date || c.startDate || ev.date),
+    state: st.state, detail: st.detail, completed: st.completed,
+    home: sideFrom(L, home), away: sideFrom(L, away),
+    venue: [c.venue?.fullName, c.venue?.address?.city].filter(Boolean)[0] || '',
+    city: c.venue?.address ? [c.venue.address.city, c.venue.address.state].filter(Boolean).join(', ') : '',
+    tournament: L.tennis ? (ev.name || ev.shortName || '') : '',
+    round: c.round?.displayName || c.type?.text || '',
+    notes: (c.notes||[]).map(n => n.headline).filter(Boolean).join(' '),
+    seasonType: ev.season?.type,
+    series: c.series ? {summary: c.series.summary || '',
+      total: c.series.totalCompetitions || 0,
+      wins: (c.series.competitors || []).map(x => x.wins ?? 0)} : null,
+    week: ev.week?.number ?? c.week?.number ?? null,
+    // The NBA Cup's knockout games say "Championship" in their notes but count as
+    // regular season. Only real playoff games get the postseason treatment there.
+    postseason: (ev.season?.type === 3) || (L.key !== 'nba' && !L.tennis && /playoff|bowl|championship|final|regional|tournament/i.test((c.notes||[]).map(n=>n.headline).join(' '))),
+    nbaCup: L.key === 'nba' && /nba cup|in-season/i.test((c.notes||[]).map(n=>n.headline).join(' ')),
+    leaders: leadersOf(c),
+    broadcasts: broadcastNames(c, ev),
+    odds: parseOdds(c),
+    link: (ev.links||[]).find(l => (l.rel||[]).includes('summary'))?.href || '',
+    period: c.status?.period || 0, clock: c.status?.displayClock || '',
+    regPeriods: c.format?.regulation?.periods || null,
+    situation: c.situation || null,
+  };
+  // ESPN often gives the spread only as text ("BUF -4.5"); convert it to a number
+  // stated from the home side, which is what the odds grid expects.
+  if(g.odds && g.odds.spread == null && g.odds.details){
+    const m = /([A-Z]{2,4})\s*([+-]\d+(?:\.\d+)?)/.exec(g.odds.details);
+    if(m){
+      const n = parseFloat(m[2]);
+      g.odds.spread = m[1] === g.home.abbr ? n : m[1] === g.away.abbr ? -n : null;
+      if(g.odds.spread != null) g.odds.spreadNum = Math.abs(n);
+    } else if(/even|pk/i.test(g.odds.details)) g.odds.spread = 0;
+  }
+
+  // remember pregame odds so live games keep a line
+  if(g.odds) state.oddsCache[g.id] = {...g.odds, at: Date.now()};
+  else if(state.oddsCache[g.id]) g.odds = {...state.oddsCache[g.id], stale:true};
+  return g;
+}
+
+// Stat leaders, flattened. NFL puts them on the game; other sports on each team.
+function leadersOf(c){
+  const out = [];
+  const take = (arr, team) => (arr || []).forEach(cat => {
+    const top = (cat.leaders || [])[0]; if(!top) return;
+    let v = typeof top.value === 'number' ? top.value : null;
+    if(v == null){ const m = /(\d+)\s*(YDS|PTS)?/i.exec(top.displayValue || ''); if(m) v = +m[1]; }
+    if(/YDS/.test(top.displayValue || '')){ const m = /(\d+)\s*YDS/.exec(top.displayValue); if(m) v = +m[1]; }
+    out.push({stat: cat.name, value: v, name: top.athlete?.shortName || top.athlete?.displayName || '', team});
+  });
+  take(c.leaders, null);
+  (c.competitors || []).forEach(t => take(t.leaders, t.team?.abbreviation));
+  return out;
+}
+
+// F1: one row per Race / Sprint / Qualifying session; practice is skipped.
+function normalizeF1(L, ev){
+  const SESS = {Race:'Race', Sprint:'Sprint', Qual:'Qualifying', SS:'Sprint Shootout', SQ:'Sprint Qualifying'};
+  const gp = (ev.shortName || ev.name || 'Grand Prix').replace(/^(.*?)\s*(Airways|Airlines|Etihad|Heineken|Qatar|Aramco|Pirelli|Crypto\.com|MSC Cruises|Lenovo|Louis Vuitton|AWS|Rolex|Gulf Air|STC|Singapore Airlines)\s+/i, '').trim();
+  return (ev.competitions || []).map(c => {
+    const kind = SESS[c.type?.abbreviation] || (/race/i.test(c.type?.text || '') ? 'Race' : null);
+    if(!kind) return null;
+    const st = statusOf(c.status ? c : ev);
+    const start = new Date(c.date || ev.date);
+    const drivers = (c.competitors || []).slice().sort((a,b) => (a.order ?? 99) - (b.order ?? 99));
+    const board = st.state === 'pre' ? [] : drivers.slice(0, 6).map((d,i) => ({
+      pos: String(d.order ?? i + 1), name: d.athlete?.shortName || d.athlete?.displayName || '',
+      score: d.team?.shortDisplayName || d.team?.displayName || '', thru: ''}));
+    return {
+      id: `f1:${ev.id}:${c.type?.abbreviation || kind}`, league: L, isEvent: true, racing: true, session: kind,
+      start, end: new Date(start.getTime() + (kind === 'Race' ? 2.5 : 1.25) * 3600000),
+      state: st.state, detail: st.state === 'pre' ? kind : `${kind} · ${st.detail}`, completed: st.completed,
+      name: `${gp} — ${kind}`, board, venue: c.venue?.fullName || ev.circuit?.fullName || '',
+      finale: /abu dhabi/i.test(ev.name || ''), broadcasts: broadcastNames(c, ev), home: {}, away: {},
+    };
+  }).filter(Boolean);
+}
+
+// "-15", "E", "+3" → a number we can sort on. Anything unreadable sorts last.
+function toPar(v){
+  if(v == null) return null;
+  const t = String(v).trim();
+  if(/^e(ven)?$/i.test(t)) return 0;
+  const m = /^[+-]?\d+(\.\d+)?$/.exec(t.replace('−','-'));
+  return m ? parseFloat(t.replace('−','-')) : null;
+}
+// Score and position must come from the same record, or the board contradicts itself.
+function golfScore(pl){
+  const stat = (pl.statistics || []).find(x => /scoretopar|toPar|score/i.test(x.name || ''));
+  const raw = pl.score?.displayValue ?? (typeof pl.score === 'object' ? pl.score?.value : pl.score) ?? stat?.displayValue;
+  return raw == null ? '' : String(raw).replace('-','−');
+}
+// Positions are recomputed from the scores we display, so ties and order always agree.
+function buildBoard(players, limit){
+  const rows = players.map(pl => ({
+    name: pl.athlete?.shortName || pl.athlete?.displayName || pl.team?.displayName || '',
+    scoreText: golfScore(pl),
+    par: toPar(golfScore(pl)),
+    thru: golfThru(pl),
+  })).filter(r => r.name);
+  const scored = rows.filter(r => r.par != null).sort((a,b) => a.par - b.par);
+  const rest = rows.filter(r => r.par == null);
+  const ordered = [...scored, ...rest];
+  ordered.forEach((r,i) => {
+    const tied = ordered.filter(x => x.par != null && x.par === r.par).length > 1;
+    const firstIdx = ordered.findIndex(x => x.par === r.par);
+    r.pos = r.par == null ? '' : (tied ? 'T' : '') + (firstIdx + 1);
+  });
+  return ordered.slice(0, limit).map(r => ({pos:r.pos, name:r.name, score:r.scoreText, thru:r.thru}));
+}
+
+// ESPN reports holes played in several shapes depending on the tour and round state.
+function golfThru(pl){
+  const st = pl.status || {};
+  const n = [st.thru, pl.thru, st.holesPlayed, st.hole != null ? st.hole - 1 : null]
+    .find(v => typeof v === 'number' && v >= 0);
+  if(n != null) return n >= 18 ? 'F' : String(n);
+  const dv = st.displayValue || st.type?.shortDetail || '';
+  const m = /(\d{1,2})/.exec(dv);
+  if(/^f$|finish|complete/i.test(dv)) return 'F';
+  if(m) return m[1];
+  const tee = st.teeTime || pl.teeTime;
+  return tee ? fmtTime.format(new Date(tee)) : '';
+}
+
+function normalizeGolf(L, ev){
+  const c = (ev.competitions||[])[0] || {};
+  const st = statusOf(c.status ? c : ev);
+  const players = (c.competitors||[]).slice().sort((a,b) => (a.sortOrder ?? a.order ?? 999) - (b.sortOrder ?? b.order ?? 999));
+  const name = ev.name || ev.shortName || L.label;
+  const isCup = /ryder cup|presidents cup|solheim cup|walker cup|curtis cup|junior ryder cup/i.test(name);
+  const board = isCup
+    ? players.slice(0,2).map(pl => ({
+        pos:'', thru:'',
+        name: pl.team?.displayName || pl.team?.shortDisplayName || pl.athlete?.displayName || '',
+        score: String(pl.score?.displayValue ?? pl.score ?? ''),
+      })).filter(x => x.name)
+    : buildBoard(players, 4);
+  const lead = players[0];
+  const leadName = lead?.athlete?.shortName || lead?.athlete?.displayName || '';
+  const leadScore = lead?.score?.displayValue ?? lead?.score ?? '';
+  return {
+    id: `golf:${ev.id}`, eventId: ev.id, league: L, isEvent: true,
+    start: new Date(ev.date), end: ev.endDate ? new Date(ev.endDate) : null,
+    state: st.state, detail: st.detail, completed: st.completed,
+    name, board, cup: isCup, lead: leadName ? `${leadName} ${leadScore}` : '',
+    major: /masters|pga championship|u\.?s\.? open|open championship|the open|players championship|tour championship|ryder cup|solheim cup|presidents cup|chevron championship|evian|women's open|women's pga|race to dubai|dp world tour championship/i.test(name),
+    venue: c.venue?.fullName || ev.venues?.[0]?.fullName || '',
+    broadcasts: broadcastNames(c, ev),
+    home: {}, away: {},
+  };
+}
+
+function manualGames(){
+  const now = Date.now();
+  return MANUAL_EVENTS.map((m,i) => {
+    const start = new Date(m.start);
+    const end = m.end ? new Date(m.end) : new Date(start.getTime() + 3*3600000);
+    return {
+      id: 'manual:' + i, isEvent: true, manualRating: m.rating,
+      league: {key:'manual', label:m.label, color:m.color || '#555', base:m.rating || 50, event:true, darkText:!!m.darkText},
+      start, state: now > end ? 'post' : now >= start ? 'in' : 'pre',
+      detail: now > end ? 'Final' : now >= start ? 'Live' : '',
+      name: m.name, lead: m.note || '', venue: m.venue || '',
+      broadcasts: (m.channels||[]).map(n => ({name:n, market:'national'})),
+      home: {}, away: {},
+    };
+  });
+}
+
+function parseOdds(c){
+  const o = (c.odds||[])[0];
+  if(!o) return null;
+  const px = v => (v == null || v === '' ? null : (typeof v === 'number' ? (v > 0 ? '+' + v : String(v)) : String(v)));
+  const numOr = v => (typeof v === 'number' ? v : (v != null && /-?\d+(\.\d+)?/.test(String(v)) ? parseFloat(String(v).match(/-?\d+(\.\d+)?/)[0]) : null));
+
+  const ml = {
+    home: px(o.homeTeamOdds?.moneyLine ?? o.moneyline?.home?.close?.odds ?? o.moneyline?.home?.open?.odds),
+    away: px(o.awayTeamOdds?.moneyLine ?? o.moneyline?.away?.close?.odds ?? o.moneyline?.away?.open?.odds),
+  };
+  // ESPN states the spread from the home team's side: -1.5 means the home side lays it.
+  let spread = numOr(o.spread ?? o.pointSpread?.home?.close?.line ?? o.pointSpread?.home?.open?.line);
+  const spreadOdds = {
+    home: px(o.homeTeamOdds?.spreadOdds ?? o.pointSpread?.home?.close?.odds),
+    away: px(o.awayTeamOdds?.spreadOdds ?? o.pointSpread?.away?.close?.odds),
+  };
+  const total = numOr(o.overUnder ?? o.total?.over?.close?.line);
+  const totalOdds = {
+    over:  px(o.overOdds  ?? o.total?.over?.close?.odds),
+    under: px(o.underOdds ?? o.total?.under?.close?.odds),
+  };
+  if(ml.home == null && ml.away == null && spread == null && total == null) return null;
+  return { ml, spread, spreadOdds, total, totalOdds, spreadNum: spread == null ? null : Math.abs(spread),
+           details: o.details || null, book: o.provider?.name || '' };
+}
+
+/* =====================================================================
+   WHERE TO WATCH
+   ===================================================================== */
+// Charlotte market: these four are routinely blacked out on MLB.TV.
+const MLB_BLACKOUT = ['ATL','CIN','WSH','BAL'];
+function blackoutList(){ return MLB_BLACKOUT; }
+
+// Stable across refreshes and weeks: week + the two teams.
+function nflKey(g){ return `${dayKey(g.start)}:${g.away.abbr}@${g.home.abbr}`; }
+
+function resolveWatch(g){
+  let found = [];
+  for(const b of g.broadcasts){
+    const hit = SOURCES.find(([re]) => re.test(b.name.trim()));
+    state.seenNames[b.name] = (state.seenNames[b.name] || 0) + 1;
+    if(hit){
+      const src = hit[1];
+      const same = b.name.replace(/[^a-z0-9]/gi,'').toLowerCase() === (src.label||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
+      if(same && b.logo && !src.noFeedArt && state.netArt[src.label] !== b.logo){
+        state.netArt[src.label] = b.logo;
+        saveJSON('ruwt.netart', state.netArt);
+      }
+      found.push({...src, raw:b.name, market:b.market, logo:b.logo || ''});
+    }
+    else { state.unmatched[b.name] = (state.unmatched[b.name] || 0) + 1;
+           found.push({label:b.name, raw:b.name, market:b.market, unknown:true}); }
+  }
+  const L = g.league.key;
+  const teams = [g.home?.abbr, g.away?.abbr].filter(Boolean);
+  const blacked = L === 'mlb' && teams.some(t => blackoutList().includes(t));
+
+  // Collapse duplicates that resolve to the same channel (FOX + FOX One, ESPN + ESPN Unlmtd).
+  const seenCh = new Set();
+  found = found.filter(f => { if(!f.ch) return true; if(seenCh.has(f.ch)) return false; seenCh.add(f.ch); return true; });
+
+  // Usable = a DTV channel or a service Dan actually has.
+  let usable = found.filter(f => !f.unknown && !f.notMine);
+
+  // League fallbacks when the feed only lists regional networks
+  if(!usable.length){
+    if(L === 'mlb') usable = [{caption:'MLB.TV', label:'MLB.TV', bg:'#041E42', svc:'MLB.TV', dom:'mlb.com', mlbtv:true}];
+    else if(L === 'nhl' && !teams.includes('CAR')) usable = [{label:'ESPN+', bg:'#c8102e', svc:'ESPN+', img:ESPN_PLUS, guess:true}];
+    else if(L === 'wvb'){
+      // On the televised schedule? Use the real channel. Otherwise it's B1G+ streaming.
+      const net = wvbChannel(WVB_TV[dayKey(g.start)]);
+      usable = net ? [net]
+        : [{label:'BTN+', bg:'#0088ce', svc:'BTN+', dom:'bigtenplus.com', alt2:'bigten.org', guess:true}];
+    }
+    else if(L === 'chky') usable = [{label:'ESPN+', bg:'#c8102e', svc:'ESPN+', img:ESPN_PLUS, guess:true}];
+    else if(L === 'wbc') usable = [{label:'Netflix', bg:'#e50914', svc:'Netflix', guess:true, dom:'netflix.com'}];
+    else if(g.league.tennis && found.length === 0) usable = [{label:'Tennis Ch', ch:217, bg:'#2e7d32', guess:true, dom:'tennischannel.com'}];
+    else if(g.league.event && found.length === 0) usable = [{label:'Golf', ch:218, bg:'#1b5e20', guess:true, dom:'golfchannel.com'}];
+  }
+  const dtv = usable.filter(u => u.ch).sort((a,b) => (a.market === 'national' ? 0 : 1) - (b.market === 'national' ? 0 : 1));
+  const streams = usable.filter(u => !u.ch)
+    .sort((a,b) => (b.svc === 'ESPN+') - (a.svc === 'ESPN+'));
+
+  // DTV leads by default. Exception: a live event whose linear window hasn't opened yet
+  // (early golf rounds) leads with the stream that is actually carrying it right now.
+  let ranked = linearOnAir(g) ? [...dtv, ...streams] : [...streams, ...dtv];
+
+  // If it's on an ESPN channel, the ESPN+ simulcast adds nothing.
+  if(ranked.some(u => u.ch && /ESPN/.test(u.label))) ranked = ranked.filter(u => u.svc !== 'ESPN+');
+
+  // NFL Sunday afternoons: local FOX and CBS carry only the games assigned to this
+  // market; everything else regional is a Sunday Ticket game here.
+  if(L === 'nfl'){
+    const national = ranked.some(u => NFL_NATIONAL.test(u.label));
+    const panthers = teams.includes('CAR');          // always the local carry
+    const listed = (LOCAL_NFL[dayKey(g.start)] || [])
+      .some(([a,h]) => a === g.away.abbr && h === g.home.abbr);
+    const override = state.localFix[nflKey(g)];      // a tap beats everything
+    const local = override === 'local' ? true
+                : override === 'ticket' ? false
+                : (national || panthers || listed);
+    if(!local){
+      ranked = [{label:'Sunday Ticket', bg:'#013369', img:SUNDAY_TKT, svc:'Sunday Ticket', st:true, noFeedArt:true},
+                ...ranked.map(u => ({...u, faded:true}))];
+    }
+    g.canFix = true;
+  }
+
+  // On baseball, MLB.TV covers whatever ESPN+ would have carried — one mark is enough.
+  if(L === 'mlb' && ranked.some(u => u.mlbtv)) ranked = ranked.filter(u => u.svc !== 'ESPN+');
+
+  // Blackout: the mark stays, greyed out.
+  if(blacked) ranked = ranked.map(u => u.mlbtv ? {...u, blackout:true} : u);
+
+  const show = ranked.slice(0,2);
+  const primary = show[0] || null;
+  const regional = found.filter(f => f.unknown || f.notMine).map(f => f.label);
+  return {
+    primary, show, ok: !!primary,
+    note: primary ? (primary.ch ? `DTV ${primary.ch}` : (primary.blackout ? 'blackout — VPN via ESPN' : 'streaming'))
+                  : (regional[0] ? `${regional[0]}, not in your lineup` : 'no listing'),
+  };
+}
+
+// Early golf rounds stream before the TV window opens; weekend coverage starts earlier.
+function linearOnAir(g){
+  if(!g.isEvent || g.state !== 'in') return true;
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:TZ, hour:'numeric', hour12:false, weekday:'short'}).formatToParts(new Date());
+  const hour = Number(parts.find(x => x.type === 'hour')?.value ?? 12);
+  const wd = parts.find(x => x.type === 'weekday')?.value || '';
+  return hour >= ((wd === 'Sat' || wd === 'Sun') ? 13 : 15);
+}
+
+/* =====================================================================
+   RATING (0–100)
+   ===================================================================== */
+const POWER_CFB = [1,4,5,8];      // ACC, Big 12, Big Ten, SEC (ESPN conference ids)
+const POWER_CBB = [2,4,7,8,23];   // ACC, Big East, Big Ten, Big 12, SEC
+const BIG_TEN = {ncaaf:5, ncaab:7}, ACC = {ncaaf:1, ncaab:2};
+
+const MLB_LEAGUES = {
+  AL:['BAL','BOS','NYY','TB','TOR','CHW','CLE','DET','KC','MIN','ATH','HOU','LAA','SEA','TEX'],
+  NL:['ATL','MIA','NYM','PHI','WSH','CHC','CIN','MIL','PIT','STL','ARI','COL','LAD','SD','SF'],
+};
+// Late-season: who is actually playing for something. Six spots per league; anyone
+// within ~5 games of the cut counts as chasing.
+function mlbRace(games){
+  const pct = {};
+  games.filter(g => g.league.key === 'mlb').forEach(g => [g.home, g.away].forEach(t => {
+    const m = /(\d+)\s*-\s*(\d+)/.exec(t.record || '');
+    if(m){ const w = +m[1], l = +m[2]; if(w + l > 20) pct[t.abbr] = w / (w + l); }
+  }));
+  const ctx = {};
+  for(const teams of Object.values(MLB_LEAGUES)){
+    const rows = teams.filter(t => pct[t] != null).map(t => ({t, p:pct[t]})).sort((a,b) => b.p - a.p);
+    if(rows.length < 8) continue;
+    const cut = rows[5].p;
+    rows.forEach((r,i) => { ctx[r.t] = i < 6 ? 'in' : (cut - r.p) <= 0.035 ? 'chasing' : 'out'; });
+  }
+  return ctx;
+}
+function isStretchRun(){
+  const m = Number(new Intl.DateTimeFormat('en-US',{timeZone:TZ, month:'numeric'}).format(new Date()));
+  return m >= 8 && m <= 11;
+}
+
+function scoreGame(g){
+  const L = g.league; const why = [];
+  let r = L.base; why.push(`${L.label} base ${L.base}`);
+  g.watch = resolveWatch(g);
+  g.tags = []; g.tuneIn = false;
+
+  if(g.isEvent){
+    if(g.manualRating){ g.watch = resolveWatch(g); g.rating = g.manualRating; g.why = 'set by hand'; return; }
+    if(g.racing){
+      const b = {Race:16, Sprint:6, Qualifying:2}[g.session] ?? 0;
+      if(b){ r += b; why.push(`${g.session} +${b}`); }
+      if(g.finale && g.session === 'Race'){ r += 10; why.push('season finale +10'); g.tags.push(['Finale','info']); }
+    }
+    if(g.cup){ r = Math.max(r + 35, 84); why.push('team cup, floor 84'); }
+    else if(g.major){ r += 28; why.push('major +28'); }
+    if(g.state === 'in'){ r += 8; why.push('live +8'); }
+    if(/final round|round 4|rd 4/i.test(g.detail)){ r += 8; why.push('final round +8'); }
+    return finish(g, r, why);
+  }
+
+  if(L.tennis){
+    const tier = tennisTier(g.tournament);
+    if(tier){ r += tier.bonus; why.push(`${tier.tier === 1 ? 'Slam' : tier.tier === 2 ? 'top event' : 'tour event'} +${tier.bonus}`); }
+    const seeds = [g.home.rank, g.away.rank].filter(Boolean);
+    if(seeds.length){ const b = Math.round((10 - Math.min(...seeds)) / 2); if(b > 0){ r += b; why.push(`seed #${Math.min(...seeds)} +${b}`); } }
+    if(/^final/i.test(g.round)){ r += 20; why.push('final +20'); }
+    else if(/semi/i.test(g.round)){ r += 12; why.push('semi +12'); }
+    else if(/quarter/i.test(g.round)){ r += 6; why.push('QF +6'); }
+  }
+
+  // Ranked matchups (college)
+  if(L.college){
+    for(const s of [g.home, g.away]) if(s.rank){ const b = Math.round((26 - s.rank)/2.5); r += b; why.push(`#${s.rank} ${s.abbr} +${b}`); }
+    if(g.home.rank && g.away.rank){ r += 14; why.push('ranked vs ranked +14'); }
+    const confs = [g.home.conf, g.away.conf].map(Number);
+    const b1g = confs.filter(c => c === BIG_TEN[L.key]).length;
+    if(b1g){ const b = b1g === 2 ? 14 : 9; r += b; why.push(`Big Ten +${b}`); }
+    else if(confs.includes(ACC[L.key])){ r += 4; why.push('ACC +4'); }
+    const local = [g.home.abbr, g.away.abbr].filter(a => LOCAL_COLLEGE.includes(a));
+    if(local.length){ r += 4; why.push(`${local.join('/')} nearby +4`); }
+  }
+  if(L.key === 'wvb'){
+    const b1g = [g.home.abbr, g.away.abbr].filter(a => B1G_VB.includes(a)).length;
+    if(b1g){ r += b1g * 5; why.push(`Big Ten +${b1g * 5}`); }
+  }
+  if(g.nbaCup){ const b = /championship|final/i.test(g.notes || '') ? 14 : 6; r += b; why.push(`NBA Cup +${b}`); g.tags.push([b > 6 ? 'NBA Cup Final' : 'NBA Cup','info']); }
+  const round = roundOf(g);
+  if(round || g.postseason){
+    g.roundLabel = seriesLabel(g);
+    const floor = round ? round.floor : 76;
+    if(r < floor){ r = floor; why.push(`${round ? round.label : 'postseason'} floor ${floor}`); }
+    else { r += 6; why.push('postseason +6'); }
+
+    // Elimination games and deciders are the whole reason to watch.
+    const sr = g.series;
+    if(sr && sr.total && sr.wins.length === 2){
+      const need = Math.ceil(sr.total / 2);
+      const top = Math.max(...sr.wins);
+      if(sr.wins.every(w => w === need - 1)){ r += 5; why.push('winner-take-all +5'); }
+      else if(top === need - 1){ r += 3; why.push('elimination game +3'); }
+    }
+  }
+  // Exhibition games don't count in the standings and shouldn't crowd the board.
+  if(g.seasonType === 1 || /preseason|exhibition/i.test(g.notes || '')){
+    g.preseason = true; r -= 26; why.push('preseason −26');
+  }
+
+  // Conference weighting for football — deliberately light, since all of it matters.
+  if(L.key === 'nfl'){
+    const abbrs = [g.away.abbr, g.home.abbr];
+    const div = abbrs.filter(a => NFC_NORTH.includes(a)).length;
+    const conf = abbrs.filter(a => NFC.includes(a)).length;
+    if(div){ r += div * 4; why.push(`NFC North +${div * 4}`); }
+    else if(conf){ r += conf * 2; why.push(`NFC +${conf * 2}`); }
+    // Standalone windows: the whole country is watching, and so is Dan.
+    const pt = primetimeOf(g);
+    if(pt && !g.preseason){
+      g.primetime = pt; r += 16; why.push(`${pt} +16`); g.tags.push([pt, 'info']);
+      g.ptFloor = 86;
+    }
+    if(!g.preseason && !g.postseason && [12,1].includes(Number(new Intl.DateTimeFormat('en-US',{timeZone:TZ, month:'numeric'}).format(g.start)))){
+      r += 4; why.push('playoff race +4');
+    }
+  }
+
+  // MLB: a pennant race beats a good matchup between eliminated teams
+  if(L.key === 'mlb' && isStretchRun() && !g.postseason && !round){
+    const st = [g.away.abbr, g.home.abbr].map(a => state.mlbRace?.[a] || 'unknown');
+    const live = st.filter(x => x === 'in' || x === 'chasing').length;
+    if(live === 2){ r += 18; why.push('both in the race +18'); }
+    else if(live === 1){ r += 9; why.push('one in the race +9'); }
+    else if(st.every(x => x === 'out')){ r -= 12; why.push('both eliminated −12'); }
+
+    // NL seeding: these are the teams whose results move the Brewers' bracket.
+    const inRace = [g.away.abbr, g.home.abbr].filter(a => NL_RACE.includes(a)).length;
+    if(inRace){ const b = inRace === 2 ? 18 : 9; r += b; why.push(`NL seeding +${b}`); }
+  }
+
+  // Closeness — the single biggest pregame lever
+  const mls = [g.odds?.ml?.home, g.odds?.ml?.away].map(v => parseInt(v,10)).filter(n => !isNaN(n));
+  const sp = g.odds?.spreadNum;
+  if(g.state !== 'post'){
+    let b = 0, label = '';
+    if(sp != null){
+      const tight = {nfl:3, ncaaf:3.5, ncaab:3, nba:3}[L.key] ?? 1.5;
+      if(sp <= tight){ b = 16; label = `pick'em (${sp}) +16`; }
+      else if(sp <= tight * 2.2){ b = 9; label = `close line (${sp}) +9`; }
+      else if(sp >= tight * 5){ b = -14; label = `lopsided (${sp}) −14`; }
+      else if(sp >= tight * 3.5){ b = -7; label = `one-sided (${sp}) −7`; }
+    } else if(mls.length){
+      const fav = Math.min(...mls);
+      if(fav > -125){ b = 14; label = `coin flip (${fav}) +14`; }
+      else if(fav > -160){ b = 8; label = `close line (${fav}) +8`; }
+      else if(fav < -300){ b = -12; label = `heavy favorite (${fav}) −12`; }
+      else if(fav < -220){ b = -6; label = `favorite (${fav}) −6`; }
+    }
+    if(b){ r += b; why.push(label); }
+  }
+
+  // Live / final drama
+  const hs = parseFloat(g.home.score), as = parseFloat(g.away.score);
+  if(g.state !== 'pre' && !isNaN(hs) && !isNaN(as) && !L.tennis){
+    const m = Math.abs(hs - as);
+    const close = {nfl:8, ncaaf:8, mlb:2, nhl:1, ncaab:6, nba:6}[L.key] ?? 3;
+    const late = isLate(g);
+    if(m <= close){ const b = late ? 16 : 6; r += b; why.push(`${late?'close late':'close'} +${b}`); }
+    else if(m > close*3){ r -= 12; why.push('blowout −12'); }
+    if(/\bOT\b|\/\d+|extra/.test(g.detail) || (g.regPeriods && g.period > g.regPeriods)){ r += 8; why.push('overtime +8'); g.tags.push([L.key === 'mlb' ? 'Extras' : 'OT', g.state === 'in' ? 'hot' : 'drama']); }
+
+    if(late && m <= close && hs === as){ r += 6; why.push('tied late +6'); }
+  }
+  if(g.state !== 'pre' && !L.tennis && !isNaN(hs) && !isNaN(as)){
+    const lead = hs > as ? 'home' : as > hs ? 'away' : null;
+    const margin = Math.abs(hs - as);
+    const close = {nfl:8, ncaaf:8, mlb:2, nhl:1, ncaab:6, nba:6}[L.key] ?? 3;
+
+    const wp = g.state === 'in' ? state.wp[g.id] : null;
+    const favSide = pickFav(g.odds?.ml);
+
+    // Upset: the pregame underdog leads. With win probability, it has to be a real
+    // threat (dog ≥ 60% to win), not a 1-0 lead in the first inning.
+    if(lead && favSide && lead !== favSide){
+      const dogPrice = parseInt(g.odds.ml[lead], 10);
+      const dogWP = wp ? (lead === 'home' ? wp.now : 100 - wp.now) : null;
+      const real = dogWP != null ? dogWP >= 60 : (isLate(g) || g.state === 'post');
+      const b = dogPrice >= 200 ? 14 : dogPrice >= 130 ? 9 : 5;
+      r += real ? b : Math.round(b / 2); why.push(`upset ${real ? 'brewing' : 'early'} +${real ? b : Math.round(b / 2)}`);
+      if(real && dogPrice >= 130 && g.state === 'in') g.tags.push([dogPrice >= 200 ? 'Big upset alert' : 'Upset alert', 'hot']);
+      if(g.state === 'post' && dogPrice >= 150) g.tags.push(['Upset', 'drama']);
+    }
+
+    // Down to the wire: final period, one score, clock winding down.
+    if(isLate(g) && margin <= close){
+      const secs = clockSeconds(g.clock);
+      const wire = (L.key === 'mlb') ? g.period >= 9 : (secs != null && secs <= 180);
+      if(wire){ r += 10; why.push('down to the wire +10'); if(g.state === 'in') g.tags.push(['Down to the wire', 'hot']); }
+      else if(g.state === 'in' && (!wp || (wp.now > 25 && wp.now < 75))) g.tags.push(['Close late', 'drama']);
+    }
+
+    // Comeback: win probability tells it best (a side that was ≤15% now leads).
+    // Without it, fall back to the widest margin seen this session.
+    const peak = Math.max(state.peakMargin[g.id] || 0, margin);
+    state.peakMargin[g.id] = peak;
+    let comeback = false;
+    if(wp){
+      const homeBack = wp.min <= 15 && wp.now >= 50, awayBack = wp.max >= 85 && wp.now <= 50;
+      comeback = homeBack || awayBack;
+      if(comeback){ r += 12; why.push(`comeback (was ${homeBack ? Math.round(wp.min) : Math.round(100 - wp.max)}% to win) +12`); }
+      else if(wp.swing >= 40 && g.state === 'in'){ r += 5; why.push('big momentum swing +5'); g.tags.push(['Momentum swing', 'drama']); }
+    } else if(peak >= close * 2.5 && margin <= close){ comeback = true; r += 8; why.push('comeback +8'); }
+    if(comeback) g.tags.push([g.state === 'post' ? 'Comeback win' : 'Comeback', g.state === 'in' ? 'hot' : 'drama']);
+
+  }
+
+  // Great individual performances
+  if(g.state !== 'pre'){
+    for(const [label, b, cls] of performances(g)){ r += b; why.push(`${label} +${b}`); g.tags.push([label, cls]); }
+  }
+  // Social buzz — relative to the other live games, so a busy NFL Sunday doesn't
+  // tag everything.
+  const bz = g.state === 'in' ? state.buzz[g.id] : null;
+  if(bz){
+    const med = Math.max(state.buzzMedian || 0, 6);
+    if(bz.n >= 25 && bz.n >= med * 2){ r += 8; why.push(`buzzing (${bz.n} posts/15m) +8`); g.tags.push(['Buzzing', 'buzz']); }
+    else if(bz.prev != null && bz.n >= 10 && bz.n >= bz.prev * 1.8){ r += 4; why.push(`buzz rising (${bz.prev}→${bz.n}) +4`); g.tags.push(['Buzz rising', 'buzz']); }
+  }
+
+  if(/clinch|elimination|eliminated|win and in|rivalry/i.test(g.notes || '')){ r += 6; why.push('stakes +6'); }
+  if(g.state === 'in'){
+    r += 5; why.push('live +5');
+    // The drama bonuses overlap by design; without a ceiling a tense midweek game
+    // crowds out a favorite. 88 keeps it below the Brewers and Packers floors.
+    if(!hasFav(g) && !g.postseason && !round && r > 88){ r = 88; why.push('capped at 88'); }
+  }
+  if(g.state === 'post'){ r -= 8; why.push('final −8'); }
+
+  if(g.ptFloor && g.state !== 'post' && r < g.ptFloor){ r = g.ptFloor; why.push(`primetime floor ${g.ptFloor}`); }
+  // The NBA sits below everything Dan actually watches unless it's the Bucks, the
+  // real playoffs, or a game that's genuinely going off right now.
+  if(L.key === 'nba' && !hasFav(g) && g.seasonType !== 3){
+    const cap = g.state === 'in' && g.tags.some(t => t[1] === 'hot') ? 72 : 58;
+    if(r > cap){ r = cap; why.push(`NBA capped at ${cap}`); }
+  }
+  // Volleyball beyond Wisconsin and Illinois is context, not appointment TV.
+  if(L.key === 'wvb' && !hasFav(g)){
+    const cap = ({'Sweet 16':66, 'Elite Eight':72, 'Final Four':78, 'NCAA final':84})[roundOf(g)?.label] ?? 64;
+    if(r > cap){ r = cap; why.push(`capped at ${cap}`); }
+  }
+
+  const bump = SECOND_TIER[L.key];
+  if(bump){
+    let lifted = false;
+    for(const abbr of [g.away.abbr, g.home.abbr]) if(bump[abbr]){ r += bump[abbr]; lifted = true; why.push(`${abbr} +${bump[abbr]}`); }
+    if(lifted && !hasFav(g) && g.state === 'pre' && r > SECOND_TIER_CAP){ r = SECOND_TIER_CAP; why.push(`capped at ${SECOND_TIER_CAP}`); }
+  }
+
+  // Favorites last so their floors stick
+  for(const s of [g.home, g.away]){
+    if(!s.fav) continue;
+    if(s.fav.bonus){ r += s.fav.bonus; why.push(`${s.abbr} ${s.fav.mark} +${s.fav.bonus}`); }
+    // A favorite's floor is for games that count; in preseason they get a nudge only.
+    if(g.preseason){ r += 8; why.push(`${s.abbr} ${s.fav.mark} preseason +8`); }
+    else if(g.postseason){
+      r += 5; why.push(`${s.abbr} ${s.fav.mark} in the playoffs +5`);
+      const pf = (s.fav.min || 0) + 6;
+      if(r < pf){ r = pf; why.push(`${s.abbr} ${s.fav.mark} playoff floor ${pf}`); }
+    }
+    else if(s.fav.min && r < s.fav.min){ r = s.fav.min; why.push(`${s.abbr} ${s.fav.mark} floor ${s.fav.min}`); }
+  }
+  return finish(g, r, why);
+}
+function finish(g, r, why){
+  // Rounds stay in order: a tense division-series game can't outrank a championship
+  // one just by piling up drama bonuses.
+  const rd = roundOf(g);
+  if(rd && r > rd.cap){ r = rd.cap; why.push(`${rd.label} ceiling ${rd.cap}`); }
+  if(!g.watch.ok && !hasFav(g) && !g.cup && !g.postseason){ r -= 15; why.push('not in your lineup −15'); }
+  g.rating = Math.max(1, Math.min(99, Math.round(r)));
+  g.why = why.join(' · ');
+  // Tune in: live, something is happening right now, and it rates well.
+  g.tuneIn = g.state === 'in' && g.rating >= 72 && (g.tags || []).some(t => t[1] === 'hot' || t[1] === 'buzz' || t[1] === 'perf');
+}
+
+// Primetime / standalone NFL windows, from the kickoff time in ET.
+function primetimeOf(g){
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:TZ, weekday:'short', hour:'numeric', hour12:false, month:'numeric', day:'numeric'}).formatToParts(g.start);
+  const get = t => parts.find(x => x.type === t)?.value;
+  const wd = get('weekday'), hr = Number(get('hour')) % 24, mo = Number(get('month')), dy = Number(get('day'));
+  if(mo === 12 && dy === 25) return 'Christmas';
+  if(mo === 11 && wd === 'Thu' && dy >= 22 && dy <= 28) return 'Thanksgiving';
+  if(wd === 'Thu') return 'TNF';
+  if(wd === 'Mon') return 'MNF';
+  if(wd === 'Sun' && hr >= 19) return 'SNF';
+  if(wd === 'Sat') return 'Saturday NFL';
+  if(wd === 'Fri' || wd === 'Wed' || wd === 'Tue') return 'Primetime';
+  return null;
+}
+
+// Big individual nights, sport by sport. Returns [label, bonus, tagClass].
+function performances(g){
+  const out = [], k = g.league.key, L = g.leaders || [];
+  const best = stat => L.filter(x => x.stat === stat && x.value != null).sort((a,b) => b.value - a.value)[0];
+  const short = n => (n || '').split(' ').pop();
+  const add = (x, min, unit, b) => { if(x && x.value >= min) out.push([`${short(x.name)} ${x.value} ${unit}`, b, 'perf']); };
+  if(k === 'nba'){ add(best('points'), 40, 'pts', 8); add(best('rebounds'), 20, 'reb', 5); add(best('assists'), 15, 'ast', 5); }
+  if(k === 'ncaab'){ add(best('points'), 30, 'pts', 7); add(best('rebounds'), 17, 'reb', 4); }
+  if(k === 'nfl'){ add(best('passingYards'), 350, 'pass yds', 6); add(best('rushingYards'), 150, 'rush yds', 6); add(best('receivingYards'), 150, 'rec yds', 6); }
+  if(k === 'ncaaf'){ add(best('passingYards'), 400, 'pass yds', 6); add(best('rushingYards'), 200, 'rush yds', 6); add(best('receivingYards'), 175, 'rec yds', 6); }
+  if(k === 'nhl' || k === 'chky'){
+    const gl = best('goals'); if(gl && gl.value >= 3) out.push([`${short(gl.name)} hat trick`, 8, 'perf']);
+    if(g.state === 'in' && g.period >= 3){
+      const a = parseFloat(g.away.score), h = parseFloat(g.home.score);
+      if((a === 0) !== (h === 0) && (a + h) >= 1) out.push(['Shutout watch', 3, 'drama']);
+    }
+  }
+  if(k === 'mlb' && g.period >= 6){
+    for(const [s, o] of [[g.away, g.home], [g.home, g.away]]){
+      if(s.hits != null && Number(s.hits) === 0){
+        out.push([g.state === 'post' ? `${o.abbr} no-hitter` : 'No-hitter watch', g.state === 'post' ? 10 : g.period >= 8 ? 18 : 12, 'perf']);
+      }
+    }
+  }
+  return out.slice(0, 2);
+}
+// "2:14" or "14:02" → seconds remaining in the period.
+function clockSeconds(clock){
+  const m = /^(\d+):(\d{2})$/.exec(String(clock || '').trim());
+  return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+// How deep into October (or January, or March) a game is. The floor is what the
+// game is worth before anything else — a league championship game outranks any
+// regular-season matchup on the board, favorite or not.
+const ROUNDS = [
+  {re:/world series|super bowl|stanley cup final(?!s? ?conference)|national championship game/i, floor:96, cap:100, label:'the final'},
+  {re:/(league|conference) championship series|conference championship|conference final|final four|championship round/i, floor:91, cap:97, label:'championship round'},
+  {re:/division series|divisional (round|playoff)|elite eight|conference semifinal|second round/i, floor:85, cap:93, label:'division round'},
+  {re:/wild ?card|first round|opening round|round of (16|32|64)/i, floor:79, cap:88, label:'opening round'},
+];
+function roundOf(g){
+  if(g.league?.key === 'nba' && g.seasonType !== 3) return null;
+  const t = `${g.notes || ''} ${g.round || ''} ${g.tournament || ''} ${g.detail || ''}`;
+  if(g.league?.key === 'wvb'){
+    if(/regional final/i.test(t)) return {floor:80, cap:95, label:'Elite Eight'};
+    if(/national semifinal|semifinal/i.test(t)) return {floor:84, cap:97, label:'Final Four'};
+    if(/national championship|championship match/i.test(t) && !/regional/i.test(t)) return {floor:86, cap:99, label:'NCAA final'};
+    if(/regional/i.test(t)) return {floor:76, cap:93, label:'Sweet 16'};
+  }
+  return ROUNDS.find(x => x.re.test(t)) || null;
+}
+
+// Short tag for the row: "ALCS G3", "World Series G1", "NLDS G5".
+function seriesLabel(g){
+  const t = `${g.notes || ''} ${g.round || ''}`;
+  const gm = /game (\d+)/i.exec(t);
+  const map = [
+    [/world series/i, 'World Series'], [/american league championship/i, 'ALCS'],
+    [/national league championship/i, 'NLCS'], [/american league division/i, 'ALDS'],
+    [/national league division/i, 'NLDS'], [/american league wild ?card/i, 'AL Wild Card'],
+    [/national league wild ?card/i, 'NL Wild Card'], [/super bowl/i, 'Super Bowl'],
+    [/stanley cup final/i, 'Cup Final'], [/conference final/i, 'Conference Final'],
+    [/conference championship/i, 'Conf Championship'], [/divisional/i, 'Divisional'],
+    [/wild ?card/i, 'Wild Card'], [/final four/i, 'Final Four'],
+  ];
+  if(g.league?.key === 'wvb' && g.postseason){
+    const rd = roundOf(g);
+    return rd ? `NCAA ${rd.label}` : 'NCAA Tournament';
+  }
+  const hit = map.find(([re]) => re.test(t));
+  const base = hit ? hit[1] : (g.postseason ? 'Playoffs' : '');
+  return base ? base + (gm ? ` G${gm[1]}` : '') : '';
+}
+
+function hasFav(g){ return !!(g.home?.fav || g.away?.fav); }
+function isLate(g){
+  const k = g.league.key, p = g.period;
+  if(k === 'nfl' || k === 'ncaaf') return p >= 4;
+  if(k === 'nba') return p >= 4;
+  if(k === 'ncaab') return p >= 2;
+  if(k === 'nhl') return p >= 3;
+  if(k === 'mlb') return p >= 7;
+  return false;
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rClass = r => r >= 80 ? 'r80' : r >= 70 ? 'r70' : r >= 60 ? 'r60' : r >= 50 ? 'r50' : 'r0';
+
+function teamMark(s){
+  if(s.flag) return `<img class="flag" src="${esc(s.flag)}" alt="" loading="lazy">`;
+  const chip = `<span class="tchip" style="background:${esc(s.color)};border-bottom-color:${esc(s.alt)}">${esc(s.abbr||'')}</span>`;
+  if(!s.logo) return chip;
+  return `<img class="logo" src="${esc(s.logo)}" alt="" loading="lazy" data-chip="${esc(chip)}">`;
+}
+// Swap any logo that fails to load for its color chip
+document.addEventListener('error', e => {
+  const el = e.target;
+  if(el.tagName === 'IMG' && el.classList.contains('netlogo') && el.dataset.alt){
+    const next = el.dataset.alt; el.dataset.alt = ''; el.src = next; return;   // try the backup provider
+  }
+  if(el.tagName === 'IMG' && (el.classList.contains('logo') || el.classList.contains('netlogo')) && el.dataset.chip){
+    const t = document.createElement('template'); t.innerHTML = el.dataset.chip; el.replaceWith(t.content);
+  } else if(el.tagName === 'IMG' && (el.classList.contains('flag') || el.classList.contains('llogo'))) el.remove();
+}, true);
+
+function sideHTML(g, s){
+  const isTen = g.league.tennis;
+  const score = g.state === 'pre' ? '' : (isTen ? s.sets : s.score);
+  const lost = g.state === 'post' && !s.winner && !isTen ? ' lose' : '';
+  return `<div class="tline${lost}">${teamMark(s)}
+    <span class="nm">${s.rank ? `<span class="rk">#${s.rank}</span>` : ''}${esc(s.name)}${s.fav ? `<span class="fav" aria-label="favorite">${s.fav.mark}</span>` : ''}${s.record && g.state === 'pre' ? `<span class="rec">${esc(s.record)}</span>` : ''}</span>
+    ${score !== '' ? `<span class="sc">${esc(score)}</span>` : ''}</div>`;
+}
+
+// Before first pitch the panel carries the odds; afterwards it carries the detail
+// that matters for that sport — R/H/E, sets, or the period-by-period line.
+function detailHTML(g){
+  if(g.state === 'pre') return oddsHTML(g);
+  const L = g.league.key;
+  const cell = (t, cls) => `<b class="${cls || ''}">${esc(t === '' || t == null ? '–' : t)}</b>`;
+  const head = t => `<span class="h">${esc(t)}</span>`;
+
+  if(L === 'mlb'){
+    return `<div class="box cols3">${head('R')}${head('H')}${head('E')}
+      ${cell(g.away.score,'t')}${cell(g.away.hits)}${cell(g.away.errors)}
+      ${cell(g.home.score,'t')}${cell(g.home.hits)}${cell(g.home.errors)}</div>`;
+  }
+
+  const aw = g.away.line || [], hm = g.home.line || [];
+  const n = Math.min(Math.max(aw.length, hm.length), 6);
+  if(!n) return '<div class="box"></div>';
+  const setSport = g.league.tennis || L === 'wvb';
+  const labels = Array.from({length:n}, (_,i) => setSport ? `S${i+1}` : String(i+1));
+  const total = setSport ? [] : [g.away.score, g.home.score];
+  const tot = total.length > 0;
+  return `<div class="box split" style="grid-template-columns:repeat(${n},1fr)${tot ? ' 12px 30px' : ''}">
+    ${labels.map(head).join('')}${tot ? '<span></span>' + head('T') : ''}
+    ${Array.from({length:n}, (_,i) => cell(aw[i], 'p')).join('')}${tot ? '<span class="rule"></span>' + cell(total[0], 't') : ''}
+    ${Array.from({length:n}, (_,i) => cell(hm[i], 'p')).join('')}${tot ? '<span class="rule"></span>' + cell(total[1], 't') : ''}</div>`;
+}
+
+function tagsHTML(g){
+  const tags = (g.tags || []).slice();
+  if(g.tuneIn) tags.unshift(['Tune in', 'tune']);
+  // keep the row height fixed: at most three tags
+  return `<div class="tags">${tags.slice(0, 3).map(([t, c]) => `<span class="tg ${c}">${esc(t)}</span>`).join('')}</div>`;
+}
+function statusHTML(g){
+  const t = fmtTime.format(g.start);
+  const today = dayKey(new Date()) === dayKey(g.start);
+  const when = today ? t : `${fmtDay.format(g.start)} ${t}`;
+  const rnd = g.roundLabel ? `<span class="rnd">${esc(g.roundLabel)}</span>` : '';
+  if(g.state === 'in') return `<span class="st live">${esc(g.detail || 'Live')}</span>${rnd}`;
+  if(g.state === 'post') return `<span class="st">${esc(g.detail || 'Final')}</span>${rnd || `<span>${esc(when)}</span>`}`;
+  return `<span class="st">${esc(when)}</span>${rnd}${/postpon|delay|cancel/i.test(g.detail) ? `<span>${esc(g.detail)}</span>` : ''}`;
+}
+
+function markHTML(p){
+  const title = p.label + (p.ch ? ` · DTV ${p.ch}` : '') + (p.blackout ? ' · blackout, VPN via ESPN' : '')
+    + (p.faded ? ' · not the local window here' : '') + (p.st ? ' · out-of-market, stream it' : '')
+    + (p.guess ? ' · best guess, not in the listing' : '');
+  const pill = `<span class="pill" style="background:${esc(p.bg||'#333')};${p.dark?'color:#111':''}">${esc(p.label)}</span>`;
+  const same = (p.raw || '').replace(/[^a-z0-9]/gi,'').toLowerCase() === (p.label || '').replace(/[^a-z0-9]/gi,'').toLowerCase();
+  // The official wordmark, once seen for this network, is used for every one of its
+  // entries — including ones the feed named differently (ESPN Unlmtd → ESPN+).
+  const src = p.noFeedArt ? (p.img || (p.dom ? LOGO1(p.dom) : ''))
+            : (state.netArt[p.label] || (same ? p.logo : '') || p.img || (p.dom ? LOGO1(p.dom) : ''));
+  const alt = (p.alt2 ? LOGO1(p.alt2) : '') || p.img || (p.dom ? LOGO2(p.dom) : '');
+  const img = src
+    ? `<img class="netlogo" src="${esc(src)}" alt="${esc(p.label)}" loading="lazy" data-alt="${esc(alt)}" data-chip="${esc(pill)}">`
+    : pill;
+  return `<span class="mk${p.blackout || p.faded ? ' out' : ''}${p.guess ? ' guess' : ''}" title="${esc(title + (p.raw && p.raw !== p.label ? ` (feed: ${p.raw})` : ''))}">${img}</span>`;
+}
+function chanHTML(g){
+  const w = g.watch;
+  const fix = g.canFix ? ` chan-fix" data-fix="${esc(nflKey(g))}" title="Tap to switch between local TV and Sunday Ticket` : '';
+  if(!w.ok) return `<div class="chan bad${fix}"><span class="pill">?</span></div>`;
+  return `<div class="chan${fix}">${(w.show || [w.primary]).map(markHTML).join('')}</div>`;
+}
+
+function oddsHTML(g){
+  if(g.isEvent || g.league.tennis) return `<div class="odds"></div>`;
+  const o = g.odds || {};
+  const runLine = ['mlb','nhl'].includes(g.league.key);
+  const sgn = n => (n > 0 ? '+' : '') + n;
+
+  // Baseball and hockey always play a 1.5 run/puck line; derive the side from the moneyline.
+  let hSpread = o.spread;
+  if(hSpread == null && runLine){
+    const fav = pickFav(o.ml);
+    if(fav) hSpread = fav === 'home' ? -1.5 : 1.5;
+  }
+  const cell = (line, price) => `<div class="ocell">${line ? `<span class="ln">${esc(line)}</span>` : '<span class="ln none">—</span>'}${price ? `<span class="pr">${esc(price)}</span>` : ''}</div>`;
+
+  const rows = [
+    [ hSpread == null ? '' : sgn(-hSpread), o.spreadOdds?.away, o.ml?.away, o.total == null ? '' : `O ${o.total}`, o.totalOdds?.over ],
+    [ hSpread == null ? '' : sgn(hSpread),  o.spreadOdds?.home, o.ml?.home, o.total == null ? '' : `U ${o.total}`, o.totalOdds?.under ],
+  ];
+  const tag = (o.stale && g.state !== 'pre') ? '<span class="tag">PRE</span>' : '';
+  return `<div class="odds">${rows.map(([ln, lp, ml, tl, tp]) =>
+      cell(ln, lp) + cell(ml, '') + cell(tl, tp)).join('')}${tag}</div>`;
+}
+
+function pickFav(ml){
+  if(!ml) return null;
+  const h = parseInt(ml.home,10), a = parseInt(ml.away,10);
+  if(isNaN(h) && isNaN(a)) return null;
+  if(isNaN(a)) return 'home'; if(isNaN(h)) return 'away';
+  return h <= a ? 'home' : 'away';
+}
+
+function gameHTML(g){
+  const L = g.league;
+  const txt = `<span class="txt" style="background:${L.color};${L.darkText?'color:#111':''}">${esc(L.label)}</span>`;
+  const sb = `<span class="sbadge">${L.logo
+    ? `<img class="llogo" src="${esc(L.logo)}" alt="${esc(L.label)}" loading="lazy">` : txt}</span>`;
+  const rate = `<span class="rbox ${rClass(g.rating)}" title="${esc(g.why)}" aria-label="Rating ${g.rating}">${g.rating}</span>`;
+  const common = `style="--sc:${L.color}" data-id="${esc(g.id)}"`;
+  if(g.isEvent){
+    const rows = (g.board || []).map(p => `<li><span class="p">${esc(p.pos)}</span><span class="n">${esc(p.name)}</span><span class="s">${esc(p.score)}</span><span class="t">${p.thru ? (/^\d+$|^F$/.test(p.thru) ? `thru ${esc(p.thru)}` : esc(p.thru)) : ''}</span></li>`).join('');
+    return `<article class="game golfcard${g.tuneIn ? ' tune' : ''}" ${common}>
+      <div class="ghead">${sb}${rate}<div class="gname">${esc(g.name)}<span>${esc(g.detail || '')}</span></div>${tagsHTML(g)}${chanHTML(g)}</div>
+      ${rows ? `<ol class="board">${rows}</ol>` : `<div class="board empty2">Leaderboard posts once play begins${g.state === 'pre' ? ` · ${esc(fmtDay.format(g.start))} ${esc(fmtTime.format(g.start))}` : ''}</div>`}
+    </article>`;
+  }
+  const inner = `<span class="strip" style="background:${L.color}"></span>
+      <div class="hdr">${sb}${rate}<div class="time">${statusHTML(g)}</div>${chanHTML(g)}</div>
+      <div class="teams" data-score="${esc(g.away.score + '-' + g.home.score + '-' + g.away.sets + g.home.sets)}">
+        ${sideHTML(g, g.away)}${sideHTML(g, g.home)}
+      </div>
+      ${detailHTML(g)}${tagsHTML(g)}`;
+  return `<article class="game${g.tuneIn ? ' tune' : ''}" ${common}>${inner}</article>`;
+}
+
+function visibleGames(){
+  const f = state.filters, now = new Date();
+  const tKey = dayKey(now);
+  return state.games.filter(g => {
+    // NBA is filtered to what Dan can actually watch — no League Pass — but a
+    // Bucks game always shows, carried or not.
+    if(g.league.watchableOnly && !g.watch.ok && !hasFav(g)) return false;
+    if(g.league.tennis && !tennisRelevant(g)) return false;
+    // Volleyball: Wisconsin and Illinois always; otherwise NCAA tournament matches
+    // with a Big Ten team, or anything from the Elite Eight on.
+    if(g.league.key === 'wvb' && !hasFav(g)){
+      const rd = roundOf(g);
+      const b1g = [g.home.abbr, g.away.abbr].some(a => B1G_VB.includes(a));
+      if(!(g.postseason && (b1g || (rd && rd.label !== 'Sweet 16')))) return false;
+    }
+    if(g.league.college && !collegeRelevant(g)) return false;
+    if(f.sport !== 'all' && g.league.label !== f.sport) return false;
+    const mKey = dayKey(shiftDay(now, 1));
+    if(g.isEvent){
+      // A tournament runs Thursday to Sunday: it belongs to every day in that window,
+      // not just the day it teed off. Without an end date, assume a four-day event.
+      const end = g.end || new Date(g.start.getTime() + 4*86400000);
+      const want = f.day === 'today' ? tKey : f.day === 'tomorrow' ? mKey : dayKey(shiftDay(now, -1));
+      const inWindow = want >= dayKey(g.start) && want <= dayKey(end);
+      return inWindow || (f.day === 'today' && g.state === 'in');
+    }
+    const k = dayKey(g.start);
+    if(f.day === 'today' && k !== tKey && g.state !== 'in') return false;
+    if(f.day === 'tomorrow' && k !== mKey) return false;
+    if(f.day === 'yesterday' && k !== dayKey(shiftDay(now, -1))) return false;
+    const s = f.status;
+    if(s === 'live' && g.state !== 'in') return false;
+    if(s === 'later' && g.state !== 'pre') return false;
+    if(s === 'final' && g.state !== 'post') return false;
+    return true;
+  });
+}
+function tennisRelevant(g){
+  const tier = tennisTier(g.tournament);
+  if(!tier) return false;                                   // challenger / ITF / unknown event
+  if(/qualif/i.test(g.round || '')) return false;            // qualifying draws
+  const named = [g.home.name, g.away.name].every(n => n && !/^tbd$/i.test(n));
+  if(!named && tier.tier > 1) return false;                  // unfilled brackets below the Slams
+  const seeds = [g.home.rank, g.away.rank].filter(Boolean);
+  if(tier.tier === 3 && !seeds.some(s => s <= 8)) return false;
+  return true;
+}
+
+function collegeRelevant(g){
+  if(g.league.key === 'chky') return true;   // Big Ten / NCHC / NCAA tournament all count
+  if(hasFav(g) || g.home.rank || g.away.rank) return true;
+  if([g.home.abbr, g.away.abbr].some(a => LOCAL_COLLEGE.includes(a))) return true;
+  const power = g.league.key === 'ncaaf' ? POWER_CFB : POWER_CBB;
+  if([g.home.conf, g.away.conf].some(c => power.includes(Number(c)))) return true;
+  return !!g.watch.primary?.ch; // on a linear channel Dan gets
+}
+
+function render(){
+  const now = new Date();
+  $('#appName').textContent = APP_NAME;
+  document.title = `${APP_NAME} — live board`;
+  $('#today').textContent = fmtLong.format(now);
+  renderFilters();
+  const f = state.filters;
+  const list = visibleGames();
+  const sorter = f.sort === 'time'
+    ? (a,b) => a.start - b.start || b.rating - a.rating
+    : (a,b) => b.rating - a.rating || a.start - b.start;
+  const tKey = dayKey(now);
+  const groups = [
+    {key:'live',  title:'Live now',    live:true, items:list.filter(g => g.state === 'in')},
+    {key:'later', title:'Later today', items:list.filter(g => g.state === 'pre' && (g.isEvent || dayKey(g.start) === tKey))},
+    {key:'next',  title:'Tomorrow',    items:list.filter(g => g.state === 'pre' && dayKey(g.start) > tKey)},
+    {key:'final', title: f.day === 'yesterday' ? 'Yesterday' : 'Final',
+       items:list.filter(g => g.state === 'post' && (g.isEvent || dayKey(g.start) === tKey || f.day === 'yesterday'))},
+  ];
+  const html = groups.filter(gr => gr.items.length).map(gr =>
+    `<section aria-labelledby="h-${gr.key}"><h2 class="shead" id="h-${gr.key}">${gr.live ? '<span class="livedot" aria-hidden="true"></span>' : ''}${gr.title} <span class="count">${gr.items.length}</span></h2>
+     ${gr.items.sort(sorter).map(gameHTML).join('')}</section>`).join('');
+  const sec = $('#sections');
+  sec.innerHTML = html || `<div class="empty">Nothing matches these filters. Tap <b>All</b> on the Status or Sport row to widen the view.</div>`;
+  flashScores(sec);
+  tickPulse();
+}
+
+function flashScores(root){
+  root.querySelectorAll('.game').forEach(el => {
+    const id = el.dataset.id; const sc = el.querySelector('.teams')?.dataset.score;
+    if(sc == null) return;
+    const prev = state.prevScores.get(id);
+    if(prev != null && prev !== sc) el.querySelectorAll('.tline').forEach(t => t.classList.add('bump'));
+    state.prevScores.set(id, sc);
+  });
+}
+
+function renderFilters(){
+  const f = state.filters;
+  const counts = {};
+  state.games.forEach(g => { counts[g.league.label] = (counts[g.league.label]||0) + 1; });
+  const sports = ['all', ...LEAGUES.map(l => l.label).filter((v,i,a) => a.indexOf(v) === i && counts[v])];
+  const row = (label, key, opts, dflt) => `<select data-k="${key}" aria-label="${label}" data-default="${f[key] === dflt ? 1 : 0}">${
+    opts.map(([v,t]) => `<option value="${v}"${f[key] === v ? ' selected' : ''}>${v === dflt ? t : label + ': ' + t}</option>`).join('')}</select>`;
+  $('#filters').innerHTML =
+    row('Day','day',[['today','Today'],['tomorrow','Tomorrow'],['yesterday','Yesterday']], 'today') +
+    row('Time','status',[['all','All'],['live','Live now'],['later','Later'],['final','Final']], 'all') +
+    row('Sport','sport', sports.map(x => [x, x === 'all' ? 'All sports' : x]), 'all') +
+    row('Sort','sort',[['rating','By rating'],['time','By time']], 'rating');
+}
+// Tap an NFL channel mark to flip it between the local broadcast and Sunday Ticket.
+document.addEventListener('click', e => {
+  const box = e.target.closest('.chan-fix'); if(!box) return;
+  const k = box.dataset.fix;
+  const g = state.games.find(x => x.canFix && nflKey(x) === k);
+  const wasLocal = !(g && g.watch.primary?.st);
+  state.localFix[k] = wasLocal ? 'ticket' : 'local';
+  saveJSON('ruwt.localfix', state.localFix);
+  state.games.forEach(scoreGame);
+  render();
+});
+
+document.addEventListener('change', e => {
+  const sel = e.target.closest('.filterbar select'); if(!sel) return;
+  state.filters[sel.dataset.k] = sel.value; saveJSON('ruwt.filters', state.filters); render();
+});
+
+/* Status pill */
+function setPulse(kind, text){ const p = $('#pulse'); p.className = 'pulse ' + (kind==='err'?'err':kind==='ok'?'ok':''); $('#pulseText').textContent = text; }
+function tickPulse(){
+  if(!state.lastOk || state.loading) return;
+  const s = Math.round((Date.now() - state.lastOk)/1000);
+  const ago = s < 60 ? `${s}s ago` : `${Math.round(s/60)}m ago`;
+  const partial = Array.isArray(state.error) ? ` (${state.error.length} feed${state.error.length>1?'s':''} down)` : '';
+  setPulse(state.error ? 'err' : 'ok', `Updated ${ago}${partial}`);
+}
+setInterval(tickPulse, 5000);
+function showNotice(msg){ $('#notice').innerHTML = msg ? `<div class="notice">${esc(msg)}</div>` : ''; }
+
+/* Settings */
+$('#settingsBtn').onclick = () => {
+  $('#feedStatus').innerHTML = Object.entries(state.feeds)
+    .map(([k,v]) => `${esc(k)}: ${esc(v)}`).join('<br>') || '—';
+  const nfl = state.games.filter(x => x.canFix);
+  const days = [...new Set(nfl.map(x => dayKey(x.start)))];
+  const hit = nfl.filter(x => (LOCAL_NFL[dayKey(x.start)] || [])
+    .some(([a,h]) => a === x.away.abbr && h === x.home.abbr)).length;
+  $('#nflStatus').textContent = nfl.length
+    ? `${nfl.length} NFL games on ${days.join(', ')} · ${hit} matched the Charlotte list · ` +
+      `${Object.keys(state.localFix).length} tapped fixes`
+    : 'No NFL games loaded.';
+  const nba = state.games.filter(x => x.league.key === 'nba');
+  const nbaOk = nba.filter(x => x.watch.ok).length;
+  $('#nbaStatus').textContent = nba.length
+    ? `${nba.length} NBA games loaded · ${nbaOk} on your services · ${nba.length - nbaOk} hidden (League Pass or regional)`
+    : 'No NBA games loaded.';
+  const un = Object.entries(state.unmatched).sort((a,b) => b[1] - a[1]).slice(0,14);
+  const kn = Object.keys(state.seenNames).length;
+  $('#chanStatus').innerHTML = `${kn} distinct names seen. ` +
+    (un.length ? `Unmatched: ${un.map(([n,c]) => esc(n) + ' ×' + c).join(', ')}` : 'All matched.');
+  $('#buzzToggle').checked = getSetting('ruwt.buzz', 'on') !== 'off';
+  $('#settings').showModal();
+};
+$('#settingsCancel').onclick = () => $('#settings').close();
+$('#clearFix').onclick = () => {
+  state.localFix = {}; try{ localStorage.removeItem('ruwt.localfix'); }catch{}
+  $('#settings').close(); state.games.forEach(scoreGame); render();
+};
+$('#clearArt').onclick = () => {
+  state.netArt = {}; try{ localStorage.removeItem('ruwt.netart'); }catch{}
+  $('#settings').close(); refresh();
+};
+$('#settingsSave').onclick = () => {
+  setSetting('ruwt.buzz', $('#buzzToggle').checked ? 'on' : 'off');
+  $('#settings').close(); refresh();
+};
+$('#refreshBtn').onclick = () => refresh();
+
+/* Pause while hidden, catch up on return */
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden) clearTimeout(state.timer);
+  else refresh();
+});
+window.addEventListener('pagehide', () => {
+  // keep only recent odds
+  const cutoff = Date.now() - 3*86400000;
+  for(const k in state.oddsCache) if(state.oddsCache[k].at < cutoff) delete state.oddsCache[k];
+  saveJSON('ruwt.odds', state.oddsCache);
+});
+
+refresh();
+</script>
+</body>
+</html>
