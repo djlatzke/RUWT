@@ -58,6 +58,21 @@ main{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
 .chip[aria-pressed="true"]{background:#000;color:#fff}
 .chip .n{opacity:.6;margin-left:4px;font-size:11px}
 
+/* Live tags — why a game is worth turning to right now */
+.tags{grid-area:tags;display:flex;flex-wrap:wrap;gap:3px 4px;align-content:center;min-width:0;overflow:hidden;max-height:58px}
+.tags:empty{display:none}
+.tg{display:inline-block;font:700 10px/1.5 'Inter',sans-serif;letter-spacing:.35px;text-transform:uppercase;border-radius:4px;padding:1px 6px;white-space:nowrap;border:1px solid transparent}
+.tg.hot{background:#e53935;color:#fff}
+.tg.drama{background:#fff3e0;color:#b44d00;border-color:#f5b971}
+.tg.perf{background:#ede7f6;color:#4a2a8a;border-color:#c5b3ea}
+.tg.buzz{background:#e3f2fd;color:#0d47a1;border-color:#90caf9}
+.tg.info{background:#fff;color:#444;border-color:#bbb}
+.tg.tune{background:#111;color:#ffd700;animation:tunepulse 2s ease-in-out infinite}
+@keyframes tunepulse{50%{box-shadow:0 0 0 3px rgba(255,215,0,.55)}}
+.game.tune{background:#fffbea}
+.game.tune:hover{background:#fff6d6}
+.ghead .tags{flex:none;max-width:280px}
+
 /* Section heads */
 .shead{text-transform:uppercase;font-size:13px;font-weight:700;letter-spacing:1.2px;border-bottom:2px solid var(--rule);padding:14px 0 4px;margin:6px 0 0;display:flex;align-items:center;gap:8px}
 .shead .count{font-weight:normal;color:var(--muted);letter-spacing:0}
@@ -68,7 +83,7 @@ main{max-width:1280px;margin:0 auto;padding:12px 16px 40px}
 .hdr{display:contents}
 .game{display:grid;align-items:center;column-gap:12px;
   grid-template-columns:6px 44px 40px 96px minmax(215px,320px) 212px 1fr 100px;
-  grid-template-areas:"strip sport rate time teams odds . chan";
+  grid-template-areas:"strip sport rate time teams odds tags chan";
   border-bottom:1px solid var(--line);padding:0;height:64px}
 .teams{grid-area:teams;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
 .tline{display:grid;grid-template-columns:28px minmax(0,1fr) 32px;align-items:center;gap:7px;min-width:0;height:26px}
@@ -173,8 +188,9 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   .game{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
     grid-template-areas:
       "head head"
-      "teams odds";
-    grid-template-rows:auto auto;
+      "teams odds"
+      "tags tags";
+    grid-template-rows:auto auto auto;
     column-gap:8px;row-gap:6px;height:auto;border:1px solid var(--line);border-left:6px solid var(--sc,#999);border-radius:10px;padding:9px 11px;margin:8px 0}
   .hdr{display:flex;grid-area:head;align-items:center;gap:9px;min-width:0}
   .hdr .chan{margin-left:auto}
@@ -186,6 +202,13 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   .ocell .ln{font-size:10px}
   .ocell .pr{font-size:11px}
   .strip{display:none}
+  .tags{max-height:none}
+  /* keep the star visible on narrow screens: drop the record on favorite rows */
+  .tline .nm:has(.fav) .rec{display:none}
+  .tline:not(:has(.sc)){grid-template-columns:26px minmax(0,1fr)}
+  .game .tags:empty{display:none}
+  .ghead{flex-wrap:wrap}
+  .ghead .tags{order:5;flex-basis:100%;max-width:none}
   .sbadge{justify-self:start;padding:2px 7px}
   .time{display:flex;gap:8px;align-items:center;font-size:14px}
   .time .st{display:inline}
@@ -248,6 +271,9 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <label>Channel names ESPN sent</label>
   <div class="hint" id="chanStatus">—</div>
   <div class="hint" style="margin-top:12px">Braves, Reds, Nationals and Orioles games are treated as blacked out on MLB.TV and flagged instead.</div>
+  <label>Live tags</label>
+  <div class="hint">Shown on games worth turning to right now: <span class="tg hot">Upset alert</span> <span class="tg hot">Comeback</span> <span class="tg hot">Down to the wire</span> <span class="tg perf">Big performance</span> <span class="tg buzz">Buzzing</span> <span class="tg drama">Close late</span> <span class="tg info">SNF</span>. A gold <span class="tg tune">Tune in</span> marks the best of them. Comebacks and upsets use ESPN's win probability; buzz counts recent Bluesky posts naming both teams.</div>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="buzzToggle"> Check Bluesky for social buzz on live games</label>
   <label>Rating colors</label>
   <div class="legend"><span style="background:var(--r80)">80+</span><span style="background:var(--r70)">70–79</span><span style="background:var(--r60);color:#111">60–69</span><span style="background:var(--r50)">50–59</span><span style="background:var(--r0)">&lt;50</span></div>
   <div class="row">
@@ -273,14 +299,26 @@ const FAVORITES = {
   mlb:   { MIL: {min:90, mark:'⭐'} },   // Brewers: same
 
   nhl:   { CHI: {min:84, mark:'⭐'}, CAR: {min:80, mark:'⭐'} },
-  ncaab: { WIS: {min:80, mark:'⭐'}, ILL: {bonus:12, mark:'✨'} },
-  ncaaf: { WIS: {min:80, mark:'⭐'}, ILL: {bonus:12, mark:'✨'} },
-  chky:  { WIS: {min:78, mark:'⭐'} },
-  // Bucks get a star, but the floor sits below the NHL favorites on purpose —
-  // basketball is a lower priority than hockey here.
-  nba:   { MIL: {min:74, mark:'⭐'} },
-  wvb:   { WIS: {min:78, mark:'⭐'} },
+  ncaab: { WIS: {min:84, mark:'⭐'}, ILL: {min:72, bonus:10, mark:'✨'} },
+  ncaaf: { WIS: {min:84, mark:'⭐'}, ILL: {min:72, bonus:10, mark:'✨'} },
+  // Wisconsin hockey is #1 in the country — Dec 2026 — and Dan's alma mater.
+  chky:  { WIS: {min:88, mark:'⭐'} },
+  // Bucks keep a star, but the NBA is the lowest-priority league on the board.
+  nba:   { MIL: {min:70, mark:'⭐'} },
+  wvb:   { WIS: {min:88, mark:'⭐'}, ILL: {min:72, bonus:10, mark:'✨'} },
 };
+// ESPN spells a school differently by sport (college hockey uses WISC). Match on the
+// school's location name too, so a new abbreviation can't silently drop a favorite.
+const FAV_ALIAS = { WISC:'WIS', WISCO:'WIS', ILLINI:'ILL' };
+const FAV_SCHOOL = { 'Wisconsin':'WIS', 'Illinois':'ILL' };
+function favFor(L, t){
+  const f = FAVORITES[L.key] || {};
+  return f[t.abbreviation] || f[FAV_ALIAS[t.abbreviation]] || (L.college || L.key === 'wvb' ? f[FAV_SCHOOL[t.location]] : null) || null;
+}
+
+// Big Ten volleyball programs (ESPN abbreviations) — the volleyball feed has no
+// conference id, so the list stands in for one.
+const B1G_VB = ['WIS','NEB','PSU','PUR','MINN','IU','ILL','MICH','MSU','OSU','ORE','WASH','UCLA','USC','IOWA','MD','NU','RUTG'];
 
 // Tennis tiers. Anything not matched here never reaches the board — that filters out
 // challengers, ITF events and qualifying draws. tier 3 needs a seeded player to show.
@@ -353,14 +391,16 @@ const LEAGUES = [
   {key:'wbc',   label:'WBC',    path:'baseball/world-baseball-classic',   color:'#1a4d9e', base:62, months:[2,3]},
   {key:'nhl',   label:'NHL',    path:'hockey/nhl',                        color:'#3a3d42', base:48, months:[9,6]},
   {key:'chky',  label:'CHKY',   path:'hockey/mens-college-hockey',        color:'#1d3557', base:42, college:true, months:[10,4]},
-  {key:'ncaab', label:'CBB',    path:'basketball/mens-college-basketball',color:'#c45a10', base:40, college:true, qs:'groups=50', months:[11,4]},
-  {key:'nba',   label:'NBA',    path:'basketball/nba',                    color:'#1d428a', base:26, watchableOnly:true, months:[10,6]},
+  {key:'ncaab', label:'CBB',    path:'basketball/mens-college-basketball',color:'#c45a10', base:44, college:true, qs:'groups=50', months:[11,4]},
+  {key:'nba',   label:'NBA',    path:'basketball/nba',                    color:'#1d428a', base:20, watchableOnly:true, months:[10,6]},
   {key:'wvb',   label:'VB',     path:'volleyball/womens-college-volleyball', color:'#c5050c', base:50, months:[8,12]},
   {key:'golf',  label:'PGA',    path:'golf/pga',                          color:'#7ec87a', base:55, event:true, darkText:true},
   {key:'eur',   label:'DPWT',   path:'golf/eur',                          color:'#0b5394', base:46, event:true},
   {key:'lpga',  label:'LPGA',   path:'golf/lpga',                         color:'#b5179e', base:44, event:true},
   // Slug I'm less sure of — marked optional so a 404 doesn't show as a broken feed.
   {key:'champ', label:'CHAMPS', path:'golf/champions-tour',               color:'#6b705c', base:38, event:true, optional:true},
+  // F1: every session lives in one event; Race, Sprint and Qualifying each get a row.
+  {key:'f1',    label:'F1',     path:'racing/f1',                         color:'#e10600', base:58, event:true, racing:true, months:[2,12]},
   {key:'atp',   label:'TENNIS', path:'tennis/atp',                        color:'#f5d800', base:42, tennis:true, darkText:true},
   {key:'wta',   label:'TENNIS', path:'tennis/wta',                        color:'#f5d800', base:40, tennis:true, darkText:true},
 ];
@@ -442,6 +482,7 @@ const state = {
   games: [], filters: loadJSON('ruwt.filters', {day:'today', status:'all', sport:'all', sort:'rating', show:'all'}),
   lastOk: null, error: null, prevScores: new Map(), oddsCache: loadJSON('ruwt.odds', {}),
   timer: null, loading: false, feeds: {}, oddsFetched: {}, peakMargin: {}, seenNames: {}, unmatched: {},
+  wp: {}, wpFetched: {}, buzz: {}, buzzFetched: {},
   localFix: loadJSON('ruwt.localfix', {}),
   netArt: loadJSON('ruwt.netart', {}),
 };
@@ -500,7 +541,7 @@ async function fetchLeague(L){
 // ESPN's per-tour golf scoreboard often omits holes played. The general golf
 // leaderboard endpoint carries it, so live events get a second lookup keyed by name.
 async function enrichGolf(games){
-  const live = games.filter(g => g.isEvent && g.state === 'in' && (g.board || []).length);
+  const live = games.filter(g => g.isEvent && !g.racing && g.state === 'in' && (g.board || []).length);
   if(!live.length) return;
   const tries = [
     'https://site.api.espn.com/apis/site/v2/sports/golf/leaderboard',
@@ -559,6 +600,55 @@ async function enrichOdds(games){
   state.feeds['odds detail'] = `${filled}/${need.length} games priced`;
 }
 
+/* =====================================================================
+   LIVE SIGNALS — win probability and social buzz for games in progress
+   ===================================================================== */
+// ESPN's game summary carries a play-by-play win-probability series for football,
+// basketball and baseball. That tells a real comeback or upset apart from a lucky
+// bounce, and it survives a page reload, which the score-margin tracker doesn't.
+const WP_LEAGUES = ['nfl','ncaaf','nba','ncaab','mlb','nhl'];
+async function enrichWinProb(games){
+  const live = games.filter(g => g && g.state === 'in' && WP_LEAGUES.includes(g.league.key)
+    && !(g.league.watchableOnly && !hasFav(g) && !g.nbaCup)).slice(0, 16);
+  const due = live.filter(g => !state.wpFetched[g.id] || Date.now() - state.wpFetched[g.id] > 75000);
+  await Promise.allSettled(due.map(async g => {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/${g.league.path}/summary?event=${g.id.split(':')[1]}`;
+    const d = await getJSON(url, 9000);
+    state.wpFetched[g.id] = Date.now();
+    const series = (d.winprobability || []).map(x => x.homeWinPercentage).filter(v => typeof v === 'number');
+    if(series.length < 4) return;
+    const recent = series.slice(-25);
+    state.wp[g.id] = {
+      now: series[series.length - 1], min: Math.min(...series), max: Math.max(...series),
+      swing: Math.max(...recent) - Math.min(...recent),
+    };
+  }));
+}
+
+// Social buzz from Bluesky's public search (Reddit and X block browser requests).
+// Counts posts naming both teams in the last 15 minutes. Only live games, at most
+// 10, each re-checked every 3 minutes — enough to spot a game blowing up.
+async function enrichBuzz(games){
+  if(getSetting('ruwt.buzz', 'on') === 'off') return;
+  const live = games.filter(g => g && g.state === 'in' && !g.isEvent && !g.league.tennis
+    && !(g.league.watchableOnly && !hasFav(g) && !g.nbaCup)
+    && !(g.league.college && !collegeRelevant(g)));
+  live.sort((a,b) => (hasFav(b) - hasFav(a)) || (b.league.base - a.league.base));
+  const due = live.slice(0, 10).filter(g => !state.buzzFetched[g.id] || Date.now() - state.buzzFetched[g.id] > 180000);
+  await Promise.allSettled(due.map(async g => {
+    const q = `${g.away.name} ${g.home.name}`.replace(/[^\w\s.'-]/g, ' ');
+    const d = await getJSON(`https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(q)}&limit=100&sort=latest`, 8000);
+    state.buzzFetched[g.id] = Date.now();
+    const cut = Date.now() - 15 * 60000;
+    const n = (d.posts || []).filter(x => Date.parse(x.indexedAt || x.record?.createdAt) >= cut).length;
+    const prev = state.buzz[g.id];
+    state.buzz[g.id] = {n, prev: prev ? prev.n : null, at: Date.now()};
+  }));
+  const ns = Object.values(state.buzz).map(b => b.n).sort((a,b) => a - b);
+  state.buzzMedian = ns.length ? ns[Math.floor(ns.length / 2)] : 0;
+  state.feeds['buzz (Bluesky)'] = `${Object.keys(state.buzz).length} live games checked`;
+}
+
 async function refresh(){
   if(state.loading) return;
   state.loading = true; setPulse('busy', 'Updating…');
@@ -585,7 +675,7 @@ async function refresh(){
   }
   state.error = failed.length ? failed : null;
   showNotice('');
-  await Promise.allSettled([enrichGolf(games), enrichOdds(games)]);
+  await Promise.allSettled([enrichGolf(games), enrichOdds(games), enrichWinProb(games), enrichBuzz(games)]);
   state.mlbRace = mlbRace(games);
   games.forEach(scoreGame);
   state.games = games;
@@ -611,6 +701,7 @@ function normalizeEvent(L, ev){
     const comps = [...(ev.competitions||[]), ...((ev.groupings||[]).flatMap(g => g.competitions||[]))];
     return comps.map(c => normalizeComp(L, ev, c));
   }
+  if(L.racing) return normalizeF1(L, ev);
   if(L.event) return [normalizeGolf(L, ev)];
   return (ev.competitions||[]).map(c => normalizeComp(L, ev, c));
 }
@@ -639,7 +730,7 @@ function sideFrom(L, comp){
   const a = comp.athlete || (comp.athletes && comp.athletes[0]) || null;
   const rank = comp.curatedRank?.current;
   const abbr = t.abbreviation || (a?.shortName || a?.displayName || '').split(' ').pop();
-  const fav = FAVORITES[L.key]?.[t.abbreviation];
+  const fav = favFor(L, t);
   return {
     abbr,
     name: t.shortDisplayName || t.displayName || a?.shortName || a?.displayName || comp.displayName || 'TBD',
@@ -681,7 +772,11 @@ function normalizeComp(L, ev, c){
       total: c.series.totalCompetitions || 0,
       wins: (c.series.competitors || []).map(x => x.wins ?? 0)} : null,
     week: ev.week?.number ?? c.week?.number ?? null,
-    postseason: (ev.season?.type === 3) || /playoff|bowl|championship|final/i.test((c.notes||[]).map(n=>n.headline).join(' ')),
+    // The NBA Cup's knockout games say "Championship" in their notes but count as
+    // regular season. Only real playoff games get the postseason treatment there.
+    postseason: (ev.season?.type === 3) || (L.key !== 'nba' && !L.tennis && /playoff|bowl|championship|final|regional|tournament/i.test((c.notes||[]).map(n=>n.headline).join(' '))),
+    nbaCup: L.key === 'nba' && /nba cup|in-season/i.test((c.notes||[]).map(n=>n.headline).join(' ')),
+    leaders: leadersOf(c),
     broadcasts: broadcastNames(c, ev),
     odds: parseOdds(c),
     link: (ev.links||[]).find(l => (l.rel||[]).includes('summary'))?.href || '',
@@ -704,6 +799,44 @@ function normalizeComp(L, ev, c){
   if(g.odds) state.oddsCache[g.id] = {...g.odds, at: Date.now()};
   else if(state.oddsCache[g.id]) g.odds = {...state.oddsCache[g.id], stale:true};
   return g;
+}
+
+// Stat leaders, flattened. NFL puts them on the game; other sports on each team.
+function leadersOf(c){
+  const out = [];
+  const take = (arr, team) => (arr || []).forEach(cat => {
+    const top = (cat.leaders || [])[0]; if(!top) return;
+    let v = typeof top.value === 'number' ? top.value : null;
+    if(v == null){ const m = /(\d+)\s*(YDS|PTS)?/i.exec(top.displayValue || ''); if(m) v = +m[1]; }
+    if(/YDS/.test(top.displayValue || '')){ const m = /(\d+)\s*YDS/.exec(top.displayValue); if(m) v = +m[1]; }
+    out.push({stat: cat.name, value: v, name: top.athlete?.shortName || top.athlete?.displayName || '', team});
+  });
+  take(c.leaders, null);
+  (c.competitors || []).forEach(t => take(t.leaders, t.team?.abbreviation));
+  return out;
+}
+
+// F1: one row per Race / Sprint / Qualifying session; practice is skipped.
+function normalizeF1(L, ev){
+  const SESS = {Race:'Race', Sprint:'Sprint', Qual:'Qualifying', SS:'Sprint Shootout', SQ:'Sprint Qualifying'};
+  const gp = (ev.shortName || ev.name || 'Grand Prix').replace(/^(.*?)\s*(Airways|Airlines|Etihad|Heineken|Qatar|Aramco|Pirelli|Crypto\.com|MSC Cruises|Lenovo|Louis Vuitton|AWS|Rolex|Gulf Air|STC|Singapore Airlines)\s+/i, '').trim();
+  return (ev.competitions || []).map(c => {
+    const kind = SESS[c.type?.abbreviation] || (/race/i.test(c.type?.text || '') ? 'Race' : null);
+    if(!kind) return null;
+    const st = statusOf(c.status ? c : ev);
+    const start = new Date(c.date || ev.date);
+    const drivers = (c.competitors || []).slice().sort((a,b) => (a.order ?? 99) - (b.order ?? 99));
+    const board = st.state === 'pre' ? [] : drivers.slice(0, 6).map((d,i) => ({
+      pos: String(d.order ?? i + 1), name: d.athlete?.shortName || d.athlete?.displayName || '',
+      score: d.team?.shortDisplayName || d.team?.displayName || '', thru: ''}));
+    return {
+      id: `f1:${ev.id}:${c.type?.abbreviation || kind}`, league: L, isEvent: true, racing: true, session: kind,
+      start, end: new Date(start.getTime() + (kind === 'Race' ? 2.5 : 1.25) * 3600000),
+      state: st.state, detail: st.state === 'pre' ? kind : `${kind} · ${st.detail}`, completed: st.completed,
+      name: `${gp} — ${kind}`, board, venue: c.venue?.fullName || ev.circuit?.fullName || '',
+      finale: /abu dhabi/i.test(ev.name || ''), broadcasts: broadcastNames(c, ev), home: {}, away: {},
+    };
+  }).filter(Boolean);
 }
 
 // "-15", "E", "+3" → a number we can sort on. Anything unreadable sorts last.
@@ -968,9 +1101,15 @@ function scoreGame(g){
   const L = g.league; const why = [];
   let r = L.base; why.push(`${L.label} base ${L.base}`);
   g.watch = resolveWatch(g);
+  g.tags = []; g.tuneIn = false;
 
   if(g.isEvent){
     if(g.manualRating){ g.watch = resolveWatch(g); g.rating = g.manualRating; g.why = 'set by hand'; return; }
+    if(g.racing){
+      const b = {Race:16, Sprint:6, Qualifying:2}[g.session] ?? 0;
+      if(b){ r += b; why.push(`${g.session} +${b}`); }
+      if(g.finale && g.session === 'Race'){ r += 10; why.push('season finale +10'); g.tags.push(['Finale','info']); }
+    }
     if(g.cup){ r = Math.max(r + 35, 84); why.push('team cup, floor 84'); }
     else if(g.major){ r += 28; why.push('major +28'); }
     if(g.state === 'in'){ r += 8; why.push('live +8'); }
@@ -991,13 +1130,19 @@ function scoreGame(g){
   // Ranked matchups (college)
   if(L.college){
     for(const s of [g.home, g.away]) if(s.rank){ const b = Math.round((26 - s.rank)/2.5); r += b; why.push(`#${s.rank} ${s.abbr} +${b}`); }
-    if(g.home.rank && g.away.rank){ r += 12; why.push('ranked vs ranked +12'); }
+    if(g.home.rank && g.away.rank){ r += 14; why.push('ranked vs ranked +14'); }
     const confs = [g.home.conf, g.away.conf].map(Number);
-    if(confs.includes(BIG_TEN[L.key])){ r += 8; why.push('Big Ten +8'); }
+    const b1g = confs.filter(c => c === BIG_TEN[L.key]).length;
+    if(b1g){ const b = b1g === 2 ? 14 : 9; r += b; why.push(`Big Ten +${b}`); }
     else if(confs.includes(ACC[L.key])){ r += 4; why.push('ACC +4'); }
     const local = [g.home.abbr, g.away.abbr].filter(a => LOCAL_COLLEGE.includes(a));
     if(local.length){ r += 4; why.push(`${local.join('/')} nearby +4`); }
   }
+  if(L.key === 'wvb'){
+    const b1g = [g.home.abbr, g.away.abbr].filter(a => B1G_VB.includes(a)).length;
+    if(b1g){ r += b1g * 5; why.push(`Big Ten +${b1g * 5}`); }
+  }
+  if(g.nbaCup){ const b = /championship|final/i.test(g.notes || '') ? 14 : 6; r += b; why.push(`NBA Cup +${b}`); g.tags.push([b > 6 ? 'NBA Cup Final' : 'NBA Cup','info']); }
   const round = roundOf(g);
   if(round || g.postseason){
     g.roundLabel = seriesLabel(g);
@@ -1026,6 +1171,15 @@ function scoreGame(g){
     const conf = abbrs.filter(a => NFC.includes(a)).length;
     if(div){ r += div * 4; why.push(`NFC North +${div * 4}`); }
     else if(conf){ r += conf * 2; why.push(`NFC +${conf * 2}`); }
+    // Standalone windows: the whole country is watching, and so is Dan.
+    const pt = primetimeOf(g);
+    if(pt && !g.preseason){
+      g.primetime = pt; r += 16; why.push(`${pt} +16`); g.tags.push([pt, 'info']);
+      g.ptFloor = 86;
+    }
+    if(!g.preseason && !g.postseason && [12,1].includes(Number(new Intl.DateTimeFormat('en-US',{timeZone:TZ, month:'numeric'}).format(g.start)))){
+      r += 4; why.push('playoff race +4');
+    }
   }
 
   // MLB: a pennant race beats a good matchup between eliminated teams
@@ -1070,7 +1224,7 @@ function scoreGame(g){
     const late = isLate(g);
     if(m <= close){ const b = late ? 16 : 6; r += b; why.push(`${late?'close late':'close'} +${b}`); }
     else if(m > close*3){ r -= 12; why.push('blowout −12'); }
-    if(/\bOT\b|\/\d+|extra/.test(g.detail) || (g.regPeriods && g.period > g.regPeriods)){ r += 8; why.push('overtime +8'); }
+    if(/\bOT\b|\/\d+|extra/.test(g.detail) || (g.regPeriods && g.period > g.regPeriods)){ r += 8; why.push('overtime +8'); g.tags.push([L.key === 'mlb' ? 'Extras' : 'OT', g.state === 'in' ? 'hot' : 'drama']); }
 
     if(late && m <= close && hs === as){ r += 6; why.push('tied late +6'); }
   }
@@ -1079,26 +1233,55 @@ function scoreGame(g){
     const margin = Math.abs(hs - as);
     const close = {nfl:8, ncaaf:8, mlb:2, nhl:1, ncaab:6, nba:6}[L.key] ?? 3;
 
-    // Underdog in front: the pregame moneyline says who wasn't supposed to be here.
+    const wp = g.state === 'in' ? state.wp[g.id] : null;
     const favSide = pickFav(g.odds?.ml);
+
+    // Upset: the pregame underdog leads. With win probability, it has to be a real
+    // threat (dog ≥ 60% to win), not a 1-0 lead in the first inning.
     if(lead && favSide && lead !== favSide){
       const dogPrice = parseInt(g.odds.ml[lead], 10);
+      const dogWP = wp ? (lead === 'home' ? wp.now : 100 - wp.now) : null;
+      const real = dogWP != null ? dogWP >= 60 : (isLate(g) || g.state === 'post');
       const b = dogPrice >= 200 ? 14 : dogPrice >= 130 ? 9 : 5;
-      r += b; why.push(`upset brewing +${b}`);
+      r += real ? b : Math.round(b / 2); why.push(`upset ${real ? 'brewing' : 'early'} +${real ? b : Math.round(b / 2)}`);
+      if(real && dogPrice >= 130 && g.state === 'in') g.tags.push([dogPrice >= 200 ? 'Big upset alert' : 'Upset alert', 'hot']);
+      if(g.state === 'post' && dogPrice >= 150) g.tags.push(['Upset', 'drama']);
     }
 
     // Down to the wire: final period, one score, clock winding down.
     if(isLate(g) && margin <= close){
       const secs = clockSeconds(g.clock);
       const wire = (L.key === 'mlb') ? g.period >= 9 : (secs != null && secs <= 180);
-      if(wire){ r += 10; why.push('down to the wire +10'); }
+      if(wire){ r += 10; why.push('down to the wire +10'); if(g.state === 'in') g.tags.push(['Down to the wire', 'hot']); }
+      else if(g.state === 'in' && (!wp || (wp.now > 25 && wp.now < 75))) g.tags.push(['Close late', 'drama']);
     }
 
-    // Comeback: track the widest margin we've seen and reward the climb back.
+    // Comeback: win probability tells it best (a side that was ≤15% now leads).
+    // Without it, fall back to the widest margin seen this session.
     const peak = Math.max(state.peakMargin[g.id] || 0, margin);
     state.peakMargin[g.id] = peak;
-    if(peak >= close * 2.5 && margin <= close){ r += 8; why.push('comeback +8'); }
+    let comeback = false;
+    if(wp){
+      const homeBack = wp.min <= 15 && wp.now >= 50, awayBack = wp.max >= 85 && wp.now <= 50;
+      comeback = homeBack || awayBack;
+      if(comeback){ r += 12; why.push(`comeback (was ${homeBack ? Math.round(wp.min) : Math.round(100 - wp.max)}% to win) +12`); }
+      else if(wp.swing >= 40 && g.state === 'in'){ r += 5; why.push('big momentum swing +5'); g.tags.push(['Momentum swing', 'drama']); }
+    } else if(peak >= close * 2.5 && margin <= close){ comeback = true; r += 8; why.push('comeback +8'); }
+    if(comeback) g.tags.push([g.state === 'post' ? 'Comeback win' : 'Comeback', g.state === 'in' ? 'hot' : 'drama']);
 
+  }
+
+  // Great individual performances
+  if(g.state !== 'pre'){
+    for(const [label, b, cls] of performances(g)){ r += b; why.push(`${label} +${b}`); g.tags.push([label, cls]); }
+  }
+  // Social buzz — relative to the other live games, so a busy NFL Sunday doesn't
+  // tag everything.
+  const bz = g.state === 'in' ? state.buzz[g.id] : null;
+  if(bz){
+    const med = Math.max(state.buzzMedian || 0, 6);
+    if(bz.n >= 25 && bz.n >= med * 2){ r += 8; why.push(`buzzing (${bz.n} posts/15m) +8`); g.tags.push(['Buzzing', 'buzz']); }
+    else if(bz.prev != null && bz.n >= 10 && bz.n >= bz.prev * 1.8){ r += 4; why.push(`buzz rising (${bz.prev}→${bz.n}) +4`); g.tags.push(['Buzz rising', 'buzz']); }
   }
 
   if(/clinch|elimination|eliminated|win and in|rivalry/i.test(g.notes || '')){ r += 6; why.push('stakes +6'); }
@@ -1109,6 +1292,19 @@ function scoreGame(g){
     if(!hasFav(g) && !g.postseason && !round && r > 88){ r = 88; why.push('capped at 88'); }
   }
   if(g.state === 'post'){ r -= 8; why.push('final −8'); }
+
+  if(g.ptFloor && g.state !== 'post' && r < g.ptFloor){ r = g.ptFloor; why.push(`primetime floor ${g.ptFloor}`); }
+  // The NBA sits below everything Dan actually watches unless it's the Bucks, the
+  // real playoffs, or a game that's genuinely going off right now.
+  if(L.key === 'nba' && !hasFav(g) && g.seasonType !== 3){
+    const cap = g.state === 'in' && g.tags.some(t => t[1] === 'hot') ? 72 : 58;
+    if(r > cap){ r = cap; why.push(`NBA capped at ${cap}`); }
+  }
+  // Volleyball beyond Wisconsin and Illinois is context, not appointment TV.
+  if(L.key === 'wvb' && !hasFav(g)){
+    const cap = ({'Sweet 16':66, 'Elite Eight':72, 'Final Four':78, 'NCAA final':84})[roundOf(g)?.label] ?? 64;
+    if(r > cap){ r = cap; why.push(`capped at ${cap}`); }
+  }
 
   const bump = SECOND_TIER[L.key];
   if(bump){
@@ -1123,7 +1319,11 @@ function scoreGame(g){
     if(s.fav.bonus){ r += s.fav.bonus; why.push(`${s.abbr} ${s.fav.mark} +${s.fav.bonus}`); }
     // A favorite's floor is for games that count; in preseason they get a nudge only.
     if(g.preseason){ r += 8; why.push(`${s.abbr} ${s.fav.mark} preseason +8`); }
-    else if(g.postseason){ r += 5; why.push(`${s.abbr} ${s.fav.mark} in the playoffs +5`); }
+    else if(g.postseason){
+      r += 5; why.push(`${s.abbr} ${s.fav.mark} in the playoffs +5`);
+      const pf = (s.fav.min || 0) + 6;
+      if(r < pf){ r = pf; why.push(`${s.abbr} ${s.fav.mark} playoff floor ${pf}`); }
+    }
     else if(s.fav.min && r < s.fav.min){ r = s.fav.min; why.push(`${s.abbr} ${s.fav.mark} floor ${s.fav.min}`); }
   }
   return finish(g, r, why);
@@ -1136,6 +1336,50 @@ function finish(g, r, why){
   if(!g.watch.ok && !hasFav(g) && !g.cup && !g.postseason){ r -= 15; why.push('not in your lineup −15'); }
   g.rating = Math.max(1, Math.min(99, Math.round(r)));
   g.why = why.join(' · ');
+  // Tune in: live, something is happening right now, and it rates well.
+  g.tuneIn = g.state === 'in' && g.rating >= 72 && (g.tags || []).some(t => t[1] === 'hot' || t[1] === 'buzz' || t[1] === 'perf');
+}
+
+// Primetime / standalone NFL windows, from the kickoff time in ET.
+function primetimeOf(g){
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:TZ, weekday:'short', hour:'numeric', hour12:false, month:'numeric', day:'numeric'}).formatToParts(g.start);
+  const get = t => parts.find(x => x.type === t)?.value;
+  const wd = get('weekday'), hr = Number(get('hour')) % 24, mo = Number(get('month')), dy = Number(get('day'));
+  if(mo === 12 && dy === 25) return 'Christmas';
+  if(mo === 11 && wd === 'Thu' && dy >= 22 && dy <= 28) return 'Thanksgiving';
+  if(wd === 'Thu') return 'TNF';
+  if(wd === 'Mon') return 'MNF';
+  if(wd === 'Sun' && hr >= 19) return 'SNF';
+  if(wd === 'Sat') return 'Saturday NFL';
+  if(wd === 'Fri' || wd === 'Wed' || wd === 'Tue') return 'Primetime';
+  return null;
+}
+
+// Big individual nights, sport by sport. Returns [label, bonus, tagClass].
+function performances(g){
+  const out = [], k = g.league.key, L = g.leaders || [];
+  const best = stat => L.filter(x => x.stat === stat && x.value != null).sort((a,b) => b.value - a.value)[0];
+  const short = n => (n || '').split(' ').pop();
+  const add = (x, min, unit, b) => { if(x && x.value >= min) out.push([`${short(x.name)} ${x.value} ${unit}`, b, 'perf']); };
+  if(k === 'nba'){ add(best('points'), 40, 'pts', 8); add(best('rebounds'), 20, 'reb', 5); add(best('assists'), 15, 'ast', 5); }
+  if(k === 'ncaab'){ add(best('points'), 30, 'pts', 7); add(best('rebounds'), 17, 'reb', 4); }
+  if(k === 'nfl'){ add(best('passingYards'), 350, 'pass yds', 6); add(best('rushingYards'), 150, 'rush yds', 6); add(best('receivingYards'), 150, 'rec yds', 6); }
+  if(k === 'ncaaf'){ add(best('passingYards'), 400, 'pass yds', 6); add(best('rushingYards'), 200, 'rush yds', 6); add(best('receivingYards'), 175, 'rec yds', 6); }
+  if(k === 'nhl' || k === 'chky'){
+    const gl = best('goals'); if(gl && gl.value >= 3) out.push([`${short(gl.name)} hat trick`, 8, 'perf']);
+    if(g.state === 'in' && g.period >= 3){
+      const a = parseFloat(g.away.score), h = parseFloat(g.home.score);
+      if((a === 0) !== (h === 0) && (a + h) >= 1) out.push(['Shutout watch', 3, 'drama']);
+    }
+  }
+  if(k === 'mlb' && g.period >= 6){
+    for(const [s, o] of [[g.away, g.home], [g.home, g.away]]){
+      if(s.hits != null && Number(s.hits) === 0){
+        out.push([g.state === 'post' ? `${o.abbr} no-hitter` : 'No-hitter watch', g.state === 'post' ? 10 : g.period >= 8 ? 18 : 12, 'perf']);
+      }
+    }
+  }
+  return out.slice(0, 2);
 }
 // "2:14" or "14:02" → seconds remaining in the period.
 function clockSeconds(clock){
@@ -1152,7 +1396,14 @@ const ROUNDS = [
   {re:/wild ?card|first round|opening round|round of (16|32|64)/i, floor:79, cap:88, label:'opening round'},
 ];
 function roundOf(g){
+  if(g.league?.key === 'nba' && g.seasonType !== 3) return null;
   const t = `${g.notes || ''} ${g.round || ''} ${g.tournament || ''} ${g.detail || ''}`;
+  if(g.league?.key === 'wvb'){
+    if(/regional final/i.test(t)) return {floor:80, cap:95, label:'Elite Eight'};
+    if(/national semifinal|semifinal/i.test(t)) return {floor:84, cap:97, label:'Final Four'};
+    if(/national championship|championship match/i.test(t) && !/regional/i.test(t)) return {floor:86, cap:99, label:'NCAA final'};
+    if(/regional/i.test(t)) return {floor:76, cap:93, label:'Sweet 16'};
+  }
   return ROUNDS.find(x => x.re.test(t)) || null;
 }
 
@@ -1169,6 +1420,10 @@ function seriesLabel(g){
     [/conference championship/i, 'Conf Championship'], [/divisional/i, 'Divisional'],
     [/wild ?card/i, 'Wild Card'], [/final four/i, 'Final Four'],
   ];
+  if(g.league?.key === 'wvb' && g.postseason){
+    const rd = roundOf(g);
+    return rd ? `NCAA ${rd.label}` : 'NCAA Tournament';
+  }
   const hit = map.find(([re]) => re.test(t));
   const base = hit ? hit[1] : (g.postseason ? 'Playoffs' : '');
   return base ? base + (gm ? ` G${gm[1]}` : '') : '';
@@ -1245,6 +1500,12 @@ function detailHTML(g){
     ${Array.from({length:n}, (_,i) => cell(hm[i], 'p')).join('')}${tot ? '<span class="rule"></span>' + cell(total[1], 't') : ''}</div>`;
 }
 
+function tagsHTML(g){
+  const tags = (g.tags || []).slice();
+  if(g.tuneIn) tags.unshift(['Tune in', 'tune']);
+  // keep the row height fixed: at most three tags
+  return `<div class="tags">${tags.slice(0, 3).map(([t, c]) => `<span class="tg ${c}">${esc(t)}</span>`).join('')}</div>`;
+}
 function statusHTML(g){
   const t = fmtTime.format(g.start);
   const today = dayKey(new Date()) === dayKey(g.start);
@@ -1318,8 +1579,8 @@ function gameHTML(g){
   const common = `style="--sc:${L.color}" data-id="${esc(g.id)}"`;
   if(g.isEvent){
     const rows = (g.board || []).map(p => `<li><span class="p">${esc(p.pos)}</span><span class="n">${esc(p.name)}</span><span class="s">${esc(p.score)}</span><span class="t">${p.thru ? (/^\d+$|^F$/.test(p.thru) ? `thru ${esc(p.thru)}` : esc(p.thru)) : ''}</span></li>`).join('');
-    return `<article class="game golfcard" ${common}>
-      <div class="ghead">${sb}${rate}<div class="gname">${esc(g.name)}<span>${esc(g.detail || '')}</span></div>${chanHTML(g)}</div>
+    return `<article class="game golfcard${g.tuneIn ? ' tune' : ''}" ${common}>
+      <div class="ghead">${sb}${rate}<div class="gname">${esc(g.name)}<span>${esc(g.detail || '')}</span></div>${tagsHTML(g)}${chanHTML(g)}</div>
       ${rows ? `<ol class="board">${rows}</ol>` : `<div class="board empty2">Leaderboard posts once play begins${g.state === 'pre' ? ` · ${esc(fmtDay.format(g.start))} ${esc(fmtTime.format(g.start))}` : ''}</div>`}
     </article>`;
   }
@@ -1328,8 +1589,8 @@ function gameHTML(g){
       <div class="teams" data-score="${esc(g.away.score + '-' + g.home.score + '-' + g.away.sets + g.home.sets)}">
         ${sideHTML(g, g.away)}${sideHTML(g, g.home)}
       </div>
-      ${detailHTML(g)}`;
-  return `<article class="game" ${common}>${inner}</article>`;
+      ${detailHTML(g)}${tagsHTML(g)}`;
+  return `<article class="game${g.tuneIn ? ' tune' : ''}" ${common}>${inner}</article>`;
 }
 
 function visibleGames(){
@@ -1340,7 +1601,13 @@ function visibleGames(){
     // Bucks game always shows, carried or not.
     if(g.league.watchableOnly && !g.watch.ok && !hasFav(g)) return false;
     if(g.league.tennis && !tennisRelevant(g)) return false;
-    if(g.league.key === 'wvb' && !hasFav(g)) return false;   // Wisconsin matches only
+    // Volleyball: Wisconsin and Illinois always; otherwise NCAA tournament matches
+    // with a Big Ten team, or anything from the Elite Eight on.
+    if(g.league.key === 'wvb' && !hasFav(g)){
+      const rd = roundOf(g);
+      const b1g = [g.home.abbr, g.away.abbr].some(a => B1G_VB.includes(a));
+      if(!(g.postseason && (b1g || (rd && rd.label !== 'Sweet 16')))) return false;
+    }
     if(g.league.college && !collegeRelevant(g)) return false;
     if(f.sport !== 'all' && g.league.label !== f.sport) return false;
     const mKey = dayKey(shiftDay(now, 1));
@@ -1484,6 +1751,7 @@ $('#settingsBtn').onclick = () => {
   const kn = Object.keys(state.seenNames).length;
   $('#chanStatus').innerHTML = `${kn} distinct names seen. ` +
     (un.length ? `Unmatched: ${un.map(([n,c]) => esc(n) + ' ×' + c).join(', ')}` : 'All matched.');
+  $('#buzzToggle').checked = getSetting('ruwt.buzz', 'on') !== 'off';
   $('#settings').showModal();
 };
 $('#settingsCancel').onclick = () => $('#settings').close();
@@ -1496,6 +1764,7 @@ $('#clearArt').onclick = () => {
   $('#settings').close(); refresh();
 };
 $('#settingsSave').onclick = () => {
+  setSetting('ruwt.buzz', $('#buzzToggle').checked ? 'on' : 'off');
   $('#settings').close(); refresh();
 };
 $('#refreshBtn').onclick = () => refresh();
