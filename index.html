@@ -5,13 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="RUWT">
+<meta name="apple-mobile-web-app-title" content="Tilt">
 <meta name="theme-color" content="#ffd700">
-<title>RUWT — Dan's live board</title>
+<title>Tilt — live board</title>
+<meta name="description" content="Which game to watch right now, and where.">
+<script>if(location.hostname === 'djlatzke.github.io') fetch('https://tilt.danlatzke.com/api/charlotte').then(r => { if(r.ok) location.replace('https://tilt.danlatzke.com/'); }).catch(() => {});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23ffd700'/><text x='50' y='68' font-size='52' text-anchor='middle' font-family='Georgia' font-weight='bold'>R</text></svg>">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
   --gold:#ffd700; --ink:#111; --rule:#000; --muted:#666; --line:#e4e4e4; --soft:#f6f6f6;
@@ -30,8 +34,8 @@ a{color:inherit}
 .banner{background:var(--gold);padding:10px 16px calc(10px) ;padding-top:max(10px,env(safe-area-inset-top));position:sticky;top:0;z-index:20;border-bottom:2px solid #000}
 .banner-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{font-size:24px;font-weight:700;letter-spacing:-.5px;margin:0;display:flex;align-items:center;gap:9px}
-.mark{width:30px;height:30px;flex:none}
-.brand small{font-size:14px;font-weight:normal;margin-left:8px}
+.mark{width:46px;height:46px;flex:none;display:block}
+.brand small{font-size:15px;font-weight:600;margin-left:2px;letter-spacing:0}
 .pulse{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
 .pulse .dot{width:9px;height:9px;border-radius:50%;background:#555}
 .pulse.ok .dot{background:#2e7d32}
@@ -175,6 +179,8 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog h2{margin:0 0 10px;font-size:20px}
 dialog label{display:block;font-size:13px;margin:12px 0 4px}
 dialog input[type=text]{width:100%;padding:8px;border:1.5px solid #000;border-radius:6px;font:inherit}
+@media (max-width:719px){.banner-in{flex-wrap:nowrap;gap:8px}.banner .brand{min-width:0}.brand small{white-space:nowrap;font-size:14px}.banner-in .pulse{flex:none}.pulse .dot{width:11px;height:11px}#pulseText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.banner .iconbtn{flex:none}}
+#alertsBtn.on{background:#000;color:#fff}
 dialog .hint{font-size:12px;color:var(--muted);margin-top:4px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px}
@@ -234,17 +240,14 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 <header class="banner">
   <div class="banner-in">
     <h1 class="brand">
-      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="1.5" y="1.5" width="37" height="37" rx="9" fill="#111"/>
-        <rect x="9"  y="22" width="5.5" height="9"  rx="2" fill="#ffd700"/>
-        <rect x="17" y="16" width="5.5" height="15" rx="2" fill="#ffd700"/>
-        <rect x="25" y="9"  width="5.5" height="22" rx="2" fill="#ffd700"/>
-        <circle cx="27.75" cy="6" r="3.2" fill="#e53935"/>
-      </svg>
-      <span id="appName">RUWT</span> <small id="today"></small></h1>
+      <svg class="mark" viewBox="0 0 120 120" role="img" aria-labelledby="appName"><title id="appName">Tilt</title><rect width="120" height="120" rx="24" fill="#fff"/><rect x="9" y="15" width="34" height="10" rx="2" fill="#e53935"/><rect x="19" y="15" width="14" height="90" rx="2" fill="#e53935"/><rect x="38" y="30" width="14" height="75" rx="2" fill="#f57c00"/><rect x="57" y="45" width="14" height="60" rx="2" fill="#388e3c"/><rect x="57" y="95" width="26" height="10" rx="2" fill="#388e3c"/><rect x="79" y="60" width="32" height="10" rx="2" fill="#1976d2"/><rect x="88" y="60" width="14" height="45" rx="2" fill="#1976d2"/></svg>
+      <small id="today"></small></h1>
     <div class="pulse" id="pulse" role="status" aria-live="polite"><span class="dot"></span><span id="pulseText">Loading…</span></div>
 <button class="iconbtn ico" id="refreshBtn" type="button" title="Refresh" aria-label="Refresh">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="iconbtn ico" id="alertsBtn" type="button" title="Game alerts" aria-label="Game alerts">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20a2.200 2.200 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button class="iconbtn ico" id="settingsBtn" type="button" title="Settings" aria-label="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M19.2 13.6a7.6 7.6 0 0 0 0-3.2l2-1.5-2-3.4-2.4 1a7.6 7.6 0 0 0-2.8-1.6L13.6 2h-3.2l-.4 2.9a7.6 7.6 0 0 0-2.8 1.6l-2.4-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3.2l-2 1.5 2 3.4 2.4-1a7.6 7.6 0 0 0 2.8 1.6l.4 2.9h3.2l.4-2.9a7.6 7.6 0 0 0 2.8-1.6l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -258,6 +261,27 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <div id="sections"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
 </main>
 
+
+<dialog id="alerts" aria-labelledby="alertsTitle">
+  <h2 id="alertsTitle">Game alerts</h2>
+  <p id="alertsMsg" role="status" style="margin:0 0 4px"></p>
+  <div id="alertsPrefs">
+    <label for="alertsMin">Alert me about</label>
+    <select id="alertsMin" style="width:100%;padding:9px;border:1.5px solid #000;border-radius:6px;font:inherit;font-size:16px;background:#fff;color:#111">
+      <option value="86">Only the best (rated 86+)</option>
+      <option value="80">Exciting games (rated 80+)</option>
+      <option value="72">More games (rated 72+)</option>
+    </select>
+    <label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" id="alertsQuiet" checked> Quiet from midnight to 8 AM</label>
+    <div class="hint">You get a heads-up for close finishes, overtime, comebacks, upsets and big performances. At most 3 per game.</div>
+  </div>
+  <div class="row" style="flex-wrap:wrap">
+    <button class="iconbtn" id="alertsOff" type="button">Turn off</button>
+    <button class="iconbtn" id="alertsTest" type="button">Send a test</button>
+    <button class="iconbtn" id="alertsClose" type="button">Close</button>
+    <button class="iconbtn" id="alertsOn" type="button" style="background:#000;color:#fff">Turn on</button>
+  </div>
+</dialog>
 
 <dialog id="settings">
   <h2>Settings</h2>
@@ -286,7 +310,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 
 <script>
 // Rename the app in one place: this fills the banner and the browser tab.
-const APP_NAME = 'RUWT';
+const APP_NAME = 'Tilt';
 
 /* =====================================================================
    CONFIG — edit here to change teams, services, or channel numbers
@@ -336,7 +360,16 @@ function tennisTier(name){ return TENNIS_TIERS.find(t => t.re.test(name || '')) 
 // correct it yourself; that override is remembered and beats this list.
 const LOCAL_NFL = {
   '2026-10-18': [['CAR','PHI'], ['CHI','ATL'], ['BUF','LV']],
+  '2026-12-27': [['CAR','PIT'], ['CLE','BAL'], ['SF','KC']],
 };
+// Sunday Ticket only ever holds FOX and CBS games kicking off Sunday 1:00–4:25 ET.
+// Everything else (Thu, Fri, Sat, Sun night, Mon, 9:30am overseas) airs nationally.
+function sundayAfternoon(g){
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:TZ, weekday:'short', hour:'numeric', hour12:false}).formatToParts(g.start);
+  const get = t => parts.find(x => x.type === t)?.value;
+  const hr = Number(get('hour')) % 24;
+  return get('weekday') === 'Sun' && hr >= 12 && hr < 18;
+}
 
 // Wisconsin volleyball's televised matches. Everything not listed is B1G+ streaming,
 // which is the league's own rule for conference matches. Keyed by date in ET.
@@ -357,6 +390,7 @@ function wvbChannel(net){
 }
 
 // Networks that reach every market: never a Sunday Ticket game.
+const CFP_RE = /college football playoff|\bcfp\b|national championship/i;
 const NFL_NATIONAL = /NBC|ESPN|ABC|Prime|Netflix|Peacock|NFLN|NFL Network/i;
 
 // Teams Dan watches but doesn't treat as his own — a nudge, not a star.
@@ -774,7 +808,9 @@ function normalizeComp(L, ev, c){
     week: ev.week?.number ?? c.week?.number ?? null,
     // The NBA Cup's knockout games say "Championship" in their notes but count as
     // regular season. Only real playoff games get the postseason treatment there.
-    postseason: (ev.season?.type === 3) || (L.key !== 'nba' && !L.tennis && /playoff|bowl|championship|final|regional|tournament/i.test((c.notes||[]).map(n=>n.headline).join(' '))),
+    // Bowls outside the College Football Playoff are exhibitions, not playoff games.
+    bowl: L.key === 'ncaaf' && ev.season?.type === 3 && !CFP_RE.test((c.notes||[]).map(n=>n.headline).join(' ')),
+    postseason: L.key === 'ncaaf' ? CFP_RE.test((c.notes||[]).map(n=>n.headline).join(' ')) : (ev.season?.type === 3) || (L.key !== 'nba' && !L.tennis && /playoff|bowl|championship|final|regional|tournament/i.test((c.notes||[]).map(n=>n.headline).join(' '))),
     nbaCup: L.key === 'nba' && /nba cup|in-season/i.test((c.notes||[]).map(n=>n.headline).join(' ')),
     leaders: leadersOf(c),
     broadcasts: broadcastNames(c, ev),
@@ -1024,19 +1060,19 @@ function resolveWatch(g){
   // NFL Sunday afternoons: local FOX and CBS carry only the games assigned to this
   // market; everything else regional is a Sunday Ticket game here.
   if(L === 'nfl'){
-    const national = ranked.some(u => NFL_NATIONAL.test(u.label));
-    const panthers = teams.includes('CAR');          // always the local carry
-    const listed = (LOCAL_NFL[dayKey(g.start)] || [])
-      .some(([a,h]) => a === g.away.abbr && h === g.home.abbr);
-    const override = state.localFix[nflKey(g)];      // a tap beats everything
-    const local = override === 'local' ? true
-                : override === 'ticket' ? false
-                : (national || panthers || listed);
-    if(!local){
-      ranked = [{label:'Sunday Ticket', bg:'#013369', img:SUNDAY_TKT, svc:'Sunday Ticket', st:true, noFeedArt:true},
-                ...ranked.map(u => ({...u, faded:true}))];
+    const regional = sundayAfternoon(g) && !ranked.some(u => NFL_NATIONAL.test(u.label))
+      && ranked.some(u => /^(FOX|CBS)$/.test(u.label));
+    if(regional){
+      const panthers = teams.includes('CAR');        // always the local carry
+      const listed = (LOCAL_NFL[dayKey(g.start)] || [])
+        .some(([a,h]) => a === g.away.abbr && h === g.home.abbr);
+      const override = state.localFix[nflKey(g)];    // a tap beats the list
+      const local = override ? override === 'local' : (panthers || listed);
+      // One or the other, never both: local channel here, or Sunday Ticket.
+      ranked = local ? ranked.filter(u => /^(FOX|CBS)$/.test(u.label))
+        : [{label:'Sunday Ticket', bg:'#013369', img:SUNDAY_TKT, svc:'Sunday Ticket', st:true, noFeedArt:true}];
     }
-    g.canFix = true;
+    g.canFix = regional;
   }
 
   // On baseball, MLB.TV covers whatever ESPN+ would have carried — one mark is enough.
@@ -1294,6 +1330,13 @@ function scoreGame(g){
   if(g.state === 'post'){ r -= 8; why.push('final −8'); }
 
   if(g.ptFloor && g.state !== 'post' && r < g.ptFloor){ r = g.ptFloor; why.push(`primetime floor ${g.ptFloor}`); }
+  // Non-playoff bowls are capped below a typical NFL game. A live thriller can climb, but not
+  // past the NFL primetime floor. Favorites (Badgers, Illini) are handled below.
+  if(g.bowl){
+    const hot = g.state === 'in' && g.tags.some(t => t[1] === 'hot');
+    const cap = hot ? 78 : (g.home.rank && g.away.rank) ? 68 : 58;
+    if(r > cap){ r = cap; why.push(`bowl, not CFP: capped at ${cap}`); }
+  }
   // The NBA sits below everything Dan actually watches unless it's the Bucks, the
   // real playoffs, or a game that's genuinely going off right now.
   if(L.key === 'nba' && !hasFav(g) && g.seasonType !== 3){
@@ -1397,7 +1440,14 @@ const ROUNDS = [
 ];
 function roundOf(g){
   if(g.league?.key === 'nba' && g.seasonType !== 3) return null;
+  if(g.bowl) return null;
   const t = `${g.notes || ''} ${g.round || ''} ${g.tournament || ''} ${g.detail || ''}`;
+  if(g.league?.key === 'ncaaf' && g.postseason){
+    if(/quarterfinal/i.test(t)) return {floor:88, cap:96, label:'CFP Quarterfinal'};
+    if(/semifinal/i.test(t)) return {floor:92, cap:98, label:'CFP Semifinal'};
+    if(/first round/i.test(t)) return {floor:84, cap:93, label:'CFP First Round'};
+    if(/national championship/i.test(t)) return {floor:96, cap:100, label:'CFP Final'};
+  }
   if(g.league?.key === 'wvb'){
     if(/regional final/i.test(t)) return {floor:80, cap:95, label:'Elite Eight'};
     if(/national semifinal|semifinal/i.test(t)) return {floor:84, cap:97, label:'Final Four'};
@@ -1424,6 +1474,7 @@ function seriesLabel(g){
     const rd = roundOf(g);
     return rd ? `NCAA ${rd.label}` : 'NCAA Tournament';
   }
+  if(g.league?.key === 'ncaaf' && g.postseason) return roundOf(g)?.label || 'CFP';
   const hit = map.find(([re]) => re.test(t));
   const base = hit ? hit[1] : (g.postseason ? 'Playoffs' : '');
   return base ? base + (gm ? ` G${gm[1]}` : '') : '';
@@ -1780,6 +1831,72 @@ window.addEventListener('pagehide', () => {
   for(const k in state.oddsCache) if(state.oddsCache[k].at < cutoff) delete state.oddsCache[k];
   saveJSON('ruwt.odds', state.oddsCache);
 });
+
+/* Game alerts: this device signs up here; the Cloudflare side watches the games. */
+const Alerts = {
+  ok: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  sub: null,
+  async post(path, body){
+    const r = await fetch('/api/push/' + path, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(d.error || 'error ' + r.status);
+    return d;
+  },
+  async init(){
+    if(!this.ok) return;
+    try{
+      const reg = await navigator.serviceWorker.register('sw.js');
+      this.sub = await reg.pushManager.getSubscription();
+      if(this.sub) await this.save();   // keeps the sign-up alive if the server lost it
+    }catch(e){ console.warn('alerts', e.message); }
+    this.paint();
+  },
+  save(){ return this.post('subscribe', {subscription:this.sub.toJSON(), min:Number(getSetting('ruwt.alertMin', '80')), quiet:getSetting('ruwt.alertQuiet', 'on') !== 'off'}); },
+  async on(){
+    const perm = await Notification.requestPermission();
+    if(perm !== 'granted') throw new Error('Notifications are blocked. Allow them for Tilt in your device settings, then try again.');
+    const reg = await navigator.serviceWorker.ready;
+    const {key} = await fetch('/api/push/key').then(r => r.json());
+    const raw = Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+    this.sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:raw});
+    await this.save();
+  },
+  async off(){ if(!this.sub) return; await this.post('unsubscribe', {endpoint:this.sub.endpoint}).catch(() => {}); await this.sub.unsubscribe(); this.sub = null; },
+  paint(msg){
+    const on = !!this.sub;
+    $('#alertsBtn').classList.toggle('on', on);
+    $('#alertsPrefs').hidden = !this.ok; $('#alertsOn').hidden = !this.ok || on;
+    $('#alertsOff').hidden = $('#alertsTest').hidden = !on;
+    $('#alertsMsg').textContent = msg || (on ? 'Alerts are on for this device.'
+      : this.ok ? 'Get a notification when a game is worth flipping to.'
+      : this.ios ? 'Add Tilt to your Home Screen first: tap Share, then Add to Home Screen. Open Tilt from that icon and tap the bell again.'
+      : 'This browser can\'t receive alerts.');
+  },
+};
+$('#alertsBtn').onclick = () => {
+  $('#alertsMin').value = getSetting('ruwt.alertMin', '80'); $('#alertsQuiet').checked = getSetting('ruwt.alertQuiet', 'on') !== 'off';
+  Alerts.paint(); $('#alerts').showModal();
+};
+$('#alertsClose').onclick = () => $('#alerts').close();
+const alertStep = (busy, done, fn) => async () => {
+  Alerts.paint(busy);
+  try{ await fn(); Alerts.paint(done); }catch(e){ Alerts.paint(e.message); }
+};
+$('#alertsOn').onclick = alertStep('Turning on…', 'Alerts are on. Tap Send a test to see one.', () => Alerts.on());
+$('#alertsOff').onclick = alertStep('Turning off…', 'Alerts are off.', () => Alerts.off());
+$('#alertsTest').onclick = alertStep('Sending…', 'Sent. It should arrive in a few seconds.', () => Alerts.post('test', {endpoint:Alerts.sub.endpoint}));
+$('#alertsMin').onchange = $('#alertsQuiet').onchange = () => {
+  setSetting('ruwt.alertMin', $('#alertsMin').value); setSetting('ruwt.alertQuiet', $('#alertsQuiet').checked ? 'on' : 'off');
+  if(Alerts.sub) alertStep('Saving…', 'Saved.', () => Alerts.save())();
+};
+Alerts.init();
+
+// This week's Charlotte FOX and CBS games, kept current by the Cloudflare side.
+fetch('/api/charlotte').then(r => r.ok ? r.json() : {}).then(d => {
+  for(const [day, list] of Object.entries(d)) if(Array.isArray(list)) LOCAL_NFL[day] = list;
+  if(state.games.length){ state.games.forEach(scoreGame); render(); }
+}).catch(() => {});
 
 refresh();
 </script>
