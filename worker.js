@@ -1370,8 +1370,8 @@ export class Watcher extends DurableObject {
     const found = parseLineup(await r.text(), games);
     this.lineup = { at: Date.now(), seen: found.length };
     const day = CORE.dayKey(games[0].start), panthers = games.find(g => [g.away.abbr, g.home.abbr].includes('CAR'));
-    // Only trust a full-looking slate: 2 to 4 games, with the Panthers in it when they play.
-    if (found.length < 2 || found.length > 4 || (panthers && !found.includes(panthers))) return;
+    // Only trust a full-looking slate: 2 or 3 games, with the Panthers in it when they play.
+    if (found.length < 2 || found.length > 3 || (panthers && !found.includes(panthers))) return;
     this.local = { [day]: found.map(g => [g.away.abbr, g.home.abbr]) };
     Object.assign(CORE.LOCAL_NFL, this.local);
     await this.ctx.storage.put('charlotte', this.local);
@@ -1389,15 +1389,13 @@ async function loadGames(L) {
   return [...out.values()];
 }
 export function parseLineup(html, games) {
-  const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ');
+  const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ')
+    .split(/not on local tv/i)[0];                                   // below this heading are the Sunday Ticket games
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return games.filter(g => {
-    const re = new RegExp(esc(g.away.name) + '\\s*(?:at|@|vs\\.?)\\s*(?:[A-Z]{2,3}\\s+)?' + esc(g.home.name) + '(.{0,140})', 'g');
-    for (const m of text.matchAll(re)) {
-      const after = m[1].split(/\s(?:at|@|vs\.?)\s/)[0];             // stop where the next game begins
-      if (/WJZY|WBTV/.test(after)) return true;
-    }
-    return false;
+    const station = g.broadcasts.some(b => /^fox$/i.test(b.name)) ? 'WJZY' : 'WBTV';
+    // The Charlotte station has to come straight after the matchup: "CAR Panthers @ PIT Steelers WJZY 46".
+    return new RegExp(esc(g.away.name) + '\\s*(?:at|@|vs\\.?)\\s*(?:[A-Z]{2,3}\\s+)?' + esc(g.home.name) + '[^A-Za-z]{0,6}' + station).test(text);
   });
 }
 
