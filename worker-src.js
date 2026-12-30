@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 /*CORE*/
 
-const RAW = 'https://raw.githubusercontent.com/djlatzke/RUWT/main/';
+const RAW = 'https://raw.githubusercontent.com/djlatzke/tilt/main/';
 const FILES = {
   'index.html': 'text/html; charset=utf-8', 'sw.js': 'text/javascript; charset=utf-8',
   'manifest.webmanifest': 'application/manifest+json', 'icon.svg': 'image/svg+xml',
