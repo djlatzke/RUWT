@@ -268,12 +268,12 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <div id="alertsPrefs">
     <label for="alertsMin">Alert me about</label>
     <select id="alertsMin" style="width:100%;padding:9px;border:1.5px solid #000;border-radius:6px;font:inherit;font-size:16px;background:#fff;color:#111">
-      <option value="86">Only the best (rated 86+)</option>
-      <option value="80">Exciting games (rated 80+)</option>
-      <option value="72">More games (rated 72+)</option>
+      <option value="113">Only instant classics</option>
+      <option value="108">Really exciting games</option>
+      <option value="100">More games</option>
     </select>
     <label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" id="alertsQuiet" checked> Quiet from midnight to 8 AM</label>
-    <div class="hint">You get a heads-up for close finishes, overtime, comebacks, upsets and big performances. At most 3 per game.</div>
+    <div class="hint">You get one alert per game, when it takes off: overtime, a comeback, an upset or a wild finish in a matchup you'd care about.</div>
   </div>
   <div class="row" style="flex-wrap:wrap">
     <button class="iconbtn" id="alertsOff" type="button">Turn off</button>
@@ -840,7 +840,7 @@ function normalizeComp(L, ev, c){
 // Stat leaders, flattened. NFL puts them on the game; other sports on each team.
 function leadersOf(c){
   const out = [];
-  const take = (arr, team) => (arr || []).forEach(cat => {
+  const take = (arr, team) => (Array.isArray(arr) ? arr : []).forEach(cat => {
     const top = (cat.leaders || [])[0]; if(!top) return;
     let v = typeof top.value === 'number' ? top.value : null;
     if(v == null){ const m = /(\d+)\s*(YDS|PTS)?/i.exec(top.displayValue || ''); if(m) v = +m[1]; }
@@ -1252,7 +1252,9 @@ function scoreGame(g){
     if(b){ r += b; why.push(label); }
   }
 
-  // Live / final drama
+  // Live / final drama. Everything added from here to the performances is the "jump":
+  // what the action itself is worth, on top of how good the matchup already was.
+  const calm = r;
   const hs = parseFloat(g.home.score), as = parseFloat(g.away.score);
   if(g.state !== 'pre' && !isNaN(hs) && !isNaN(as) && !L.tennis){
     const m = Math.abs(hs - as);
@@ -1288,7 +1290,10 @@ function scoreGame(g){
     if(isLate(g) && margin <= close){
       const secs = clockSeconds(g.clock);
       const wire = (L.key === 'mlb') ? g.period >= 9 : (secs != null && secs <= 180);
-      if(wire){ r += 10; why.push('down to the wire +10'); if(g.state === 'in') g.tags.push(['Down to the wire', 'hot']); }
+      if(wire){ r += 10; why.push('down to the wire +10'); if(g.state === 'in') g.tags.push(['Down to the wire', 'hot']);
+        const tight = {ncaab:3, nba:3}[L.key] ?? close;
+        if(L.key !== 'mlb' && secs <= 60 && margin <= tight){ r += 6; why.push('final minute +6'); }
+      }
       else if(g.state === 'in' && (!wp || (wp.now > 25 && wp.now < 75))) g.tags.push(['Close late', 'drama']);
     }
 
@@ -1311,6 +1316,9 @@ function scoreGame(g){
   if(g.state !== 'pre'){
     for(const [label, b, cls] of performances(g)){ r += b; why.push(`${label} +${b}`); g.tags.push([label, cls]); }
   }
+  g.jump = r - calm;
+  // Before any ceiling: matchup + jump. Alerts use this, because the board caps most live games at 88.
+  g.heat = r + 5 + (hasFav(g) ? 14 : 0) - (g.bowl ? 20 : 0);
   // Social buzz — relative to the other live games, so a busy NFL Sunday doesn't
   // tag everything.
   const bz = g.state === 'in' ? state.buzz[g.id] : null;
@@ -1427,7 +1435,9 @@ function performances(g){
 // "2:14" or "14:02" → seconds remaining in the period.
 function clockSeconds(clock){
   const m = /^(\d+):(\d{2})$/.exec(String(clock || '').trim());
-  return m ? (+m[1]) * 60 + (+m[2]) : null;
+  if(m) return (+m[1]) * 60 + (+m[2]);
+  const t = /^(\d+)(\.\d+)?$/.exec(String(clock || '').trim());   // under a minute: "45.3"
+  return t ? +t[1] : null;
 }
 // How deep into October (or January, or March) a game is. The floor is what the
 // game is worth before anything else — a league championship game outranks any
@@ -1486,7 +1496,7 @@ function isLate(g){
   if(k === 'nfl' || k === 'ncaaf') return p >= 4;
   if(k === 'nba') return p >= 4;
   if(k === 'ncaab') return p >= 2;
-  if(k === 'nhl') return p >= 3;
+  if(k === 'nhl' || k === 'chky') return p >= 3;
   if(k === 'mlb') return p >= 7;
   return false;
 }
@@ -1833,6 +1843,7 @@ window.addEventListener('pagehide', () => {
 });
 
 /* Game alerts: this device signs up here; the Cloudflare side watches the games. */
+const alertLevel = () => { const v = getSetting('ruwt.alertMin', '108'); return ['100','108','113'].includes(v) ? v : '108'; };
 const Alerts = {
   ok: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
   ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
@@ -1852,7 +1863,7 @@ const Alerts = {
     }catch(e){ console.warn('alerts', e.message); }
     this.paint();
   },
-  save(){ return this.post('subscribe', {subscription:this.sub.toJSON(), min:Number(getSetting('ruwt.alertMin', '80')), quiet:getSetting('ruwt.alertQuiet', 'on') !== 'off'}); },
+  save(){ return this.post('subscribe', {subscription:this.sub.toJSON(), min:Number(alertLevel()), quiet:getSetting('ruwt.alertQuiet', 'on') !== 'off'}); },
   async on(){
     const perm = await Notification.requestPermission();
     if(perm !== 'granted') throw new Error('Notifications are blocked. Allow them for Tilt in your device settings, then try again.');
@@ -1875,7 +1886,7 @@ const Alerts = {
   },
 };
 $('#alertsBtn').onclick = () => {
-  $('#alertsMin').value = getSetting('ruwt.alertMin', '80'); $('#alertsQuiet').checked = getSetting('ruwt.alertQuiet', 'on') !== 'off';
+  $('#alertsMin').value = alertLevel(); $('#alertsQuiet').checked = getSetting('ruwt.alertQuiet', 'on') !== 'off';
   Alerts.paint(); $('#alerts').showModal();
 };
 $('#alertsClose').onclick = () => $('#alerts').close();

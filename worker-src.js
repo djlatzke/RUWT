@@ -13,6 +13,8 @@ const FILES = {
 };
 const SITE = 'https://tilt.danlatzke.com';
 const MAX_DEVICES = 25;
+// Alert levels, on the app's heat scale (matchup + live jump). MIN_JUMP is what the action alone must add.
+const LEVELS = [100, 108, 113], MIN_JUMP = 30, PACE = 15 * 60000;
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...extra } });
 
@@ -102,7 +104,7 @@ export class Watcher extends DurableObject {
     try { if (unb64u(s.keys.p256dh).length !== 65 || unb64u(s.keys.auth).length !== 16) throw 0; } catch { return { error: 'bad keys' }; }
     const id = 'sub:' + await sha(s.endpoint), all = await this.subs();
     if (!all.has(id) && all.size >= MAX_DEVICES) return { error: 'too many devices' };
-    const min = [72, 80, 86].includes(body.min) ? body.min : 80;
+    const min = LEVELS.includes(body.min) ? body.min : 108;
     await this.ctx.storage.put(id, { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth }, min, quiet: body.quiet !== false });
     return { ok: true, min };
   }
@@ -145,7 +147,7 @@ export class Watcher extends DurableObject {
     if (close.length) { await CORE.enrichWinProb(close); close.forEach(CORE.scoreGame); }
     const next = games.filter(g => g.state === 'pre' && +g.start > now - 3600000).map(g => +g.start).sort((a, b) => a - b)[0] || null;
     this.meta[key] = { at: now, ok: now, live: live.length, next, games: games.length };
-    await this.alert(live.filter(g => g.tuneIn));
+    await this.alert(live);
     this.trim(now);
     await this.ctx.storage.put({ meta: this.meta, sent: this.sent, odds: CORE.state.oddsCache, peaks: CORE.state.peakMargin });
   }
@@ -155,15 +157,20 @@ export class Watcher extends DurableObject {
     const p = CORE.state.peakMargin, ks = Object.keys(p); if (ks.length > 600) ks.slice(0, ks.length - 600).forEach(k => delete p[k]);
   }
   async alert(games) {
-    if (!games.length) return;
     const now = Date.now(), hour = etHour(now);
-    for (const [id, sub] of await this.subs()) for (const g of games) {
-      if (g.rating < sub.min || (sub.quiet && hour < 8)) continue;
-      const why = reason(g); if (!why) continue;
-      const k = id.slice(4, 20) + '|' + g.id, log = this.sent[k] || { n: 0, last: 0, kinds: [] };
-      if (log.kinds.includes(why.kind) || log.n >= 3 || now - log.last < 8 * 60000) continue;
-      const status = await this.push(id, sub, message(g, why)).catch(e => { console.error('push', e.message); return 0; });
-      if (status >= 200 && status < 300) this.sent[k] = { n: log.n + 1, last: now, kinds: [...log.kinds, why.kind] };
+    games = games.filter(g => g.jump >= MIN_JUMP && onBoard(g)).sort((a, b) => b.heat - a.heat);
+    if (!games.length) return;
+    for (const [id, sub] of await this.subs()) {
+      if (sub.quiet && hour < 8) continue;
+      const min = LEVELS.includes(sub.min) ? sub.min : 108, dev = id.slice(4, 20);
+      for (const g of games) {
+        const why = reason(g), k = dev + '|' + g.id;
+        if (!why || g.heat < min || this.sent[k]) continue;          // one alert per game
+        const last = Math.max(0, ...Object.entries(this.sent).filter(([x]) => x.startsWith(dev)).map(([, v]) => v.last));
+        if (now - last < PACE && g.heat < min + 8) continue;         // no pile-ups unless it's special; retried next minute
+        const status = await this.push(id, sub, message(g, why)).catch(e => { console.error('push', e.message); return 0; });
+        if (status >= 200 && status < 300) this.sent[k] = { n: 1, last: now, kinds: [why.kind], heat: g.heat, jump: g.jump, name: g.away.abbr + '@' + g.home.abbr };
+      }
     }
   }
 
@@ -184,7 +191,8 @@ export class Watcher extends DurableObject {
     await this.ctx.storage.put('charlotte', this.local);
   }
   async charlotte() { return this.local; }
-  async status() { return { leagues: this.meta, charlotte: this.local, lineup: this.lineup || null, devices: (await this.subs()).size }; }
+  async status() { return { leagues: this.meta, charlotte: this.local, lineup: this.lineup || null, devices: (await this.subs()).size,
+    alerts: Object.entries(this.sent).map(([k, v]) => ({ game: k.split('|')[1], name: v.name, why: v.kinds.join(','), heat: v.heat, jump: v.jump, at: new Date(v.last).toISOString() })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40) }; }
 }
 
 async function loadGames(L) {
@@ -208,15 +216,20 @@ export function parseLineup(html, games) {
 
 const etHour = ms => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false }).format(ms)) % 24;
 const NAMES = { NFLN: 'NFL Network', BTN: 'Big Ten Network', SECN: 'SEC Network', ACCN: 'ACC Network', NHLN: 'NHL Network' };
-const ORDER = [[/down to the wire/i, 'wire'], [/^(ot|extras)$/i, 'ot'], [/comeback/i, 'comeback'], [/upset/i, 'upset']];
+const ORDER = [[/^(ot|extras)$/i, 'ot'], [/comeback/i, 'comeback'], [/upset/i, 'upset'], [/down to the wire/i, 'wire']];
+// Only games the app itself would show Dan.
+const onBoard = g => !(g.league.college && !CORE.collegeRelevant(g)) && !(g.league.watchableOnly && !g.watch.ok && !CORE.hasFav(g));
+// What the game rated before it took off.
+export function before(g) { const c = { ...g, state: 'pre' }; CORE.scoreGame(c); return c.rating; }
 export function reason(g) {
   for (const [re, kind] of ORDER) { const t = g.tags.find(t => t[1] === 'hot' && re.test(t[0])); if (t) return { kind, label: t[0] === 'OT' ? 'Overtime' : t[0] === 'Extras' ? 'Extra innings' : t[0] }; }
   const p = g.tags.find(t => t[1] === 'perf'); return p ? { kind: 'perf', label: p[0] } : null;
 }
 export function message(g, why) {
   const p = g.watch?.primary, tv = p ? (NAMES[p.label] || p.label) + (p.ch ? `, ch. ${p.ch}` : '') : '';
+  const was = before(g);
   return { title: `${why.label}: ${g.away.name} ${g.away.score}, ${g.home.name} ${g.home.score}`,
-    body: [g.detail, tv && 'Flip to ' + tv, 'Rated ' + g.rating].filter(Boolean).join(' · '), tag: g.id, url: SITE + '/' };
+    body: [g.detail, tv && 'Flip to ' + tv, g.rating - was >= 5 ? `Jumped from ${was} to ${g.rating}` : 'Rated ' + g.rating].filter(Boolean).join(' · '), tag: g.id, url: SITE + '/' };
 }
 
 /* Web Push: RFC 8291 encryption and RFC 8292 sign-in, with the built-in crypto. */
